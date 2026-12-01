@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股主動式ETF搭配選擇權策略回測報告｜深色版</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text2: #475569;
+      --primary: #1d4ed8;
+      --teal: #0f766e;
+      --green: #15803d;
+      --red: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Microsoft JhengHei', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1.5rem 3rem;
+      line-height: 1.6;
+    }
+    .container { max-width: 1460px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.1rem; border-bottom: 2px solid var(--border);
+    }
+    h1 { font-size: clamp(1.35rem, 3vw, 1.85rem); color: #0f172a; font-weight: 800; }
+    .sub { font-size: 0.86rem; color: var(--text2); margin-top: 0.3rem; }
+    .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .act-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 0.55rem 1rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; font-family: inherit;
+      transition: background 0.15s;
+    }
+    .act-btn:hover { background: #1e40af; color: #fff; }
+    .act-btn.sec { background: var(--teal); }
+    .act-btn.sec:hover { background: #115e59; color: #fff; }
+
+    /* Nav */
+    .quick-nav { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .quick-nav a {
+      text-decoration: none; font-size: 0.82rem; font-weight: 600;
+      color: #1e3a8a; background: #e0e7ff; padding: 0.35rem 0.8rem; border-radius: 999px;
+    }
+    .quick-nav a:hover { background: #c7d2fe; }
+
+    h2 {
+      font-size: 1.2rem; margin: 2.2rem 0 0.8rem; color: #1e293b;
+      display: flex; align-items: center; gap: 0.45rem;
+      padding-bottom: 0.35rem; border-bottom: 1px solid #e2e8f0;
+    }
+
+    /* Spec Grid: 3 columns on desktop, row 2 has 1 card + 1 span-2 BS diagram card */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .spec-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 1.1rem 1.2rem; font-size: 0.85rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .spec-card.blue { border-top: 4px solid #2563eb; background: #f8faff; }
+    .spec-card.purple { border-top: 4px solid #7c3aed; background: #faf8ff; }
+    .spec-card.teal { border-top: 4px solid #0d9488; background: #f5fdfa; }
+    .spec-card.amber { border-top: 4px solid #d97706; background: #fffdf5; }
+    .spec-card.bs-card {
+      grid-column: span 4;
+      border-top: 4px solid #0284c7;
+      background: #f8fcff;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .spec-card h3 { font-size: 0.96rem; margin-bottom: 0.5rem; color: #0f172a; }
+    .spec-card ul { margin-left: 1.15rem; color: #334155; }
+    .spec-card li { margin-bottom: 0.3rem; }
+    .spec-card code { background: rgba(0,0,0,0.06); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.8rem; }
+
+    .bs-layout {
+      display: block; margin-top: 0.3rem;
+    }
+    .bs-svg-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.5rem; }
+    .bs-svg-wrap img, .bs-svg-wrap svg { width: 100%; height: auto; display: block; }
+    .bs-params { font-size: 0.81rem; color: #334155; }
+    .bs-params li { margin-bottom: 0.25rem; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto; background: #fff; border: 1px solid var(--border);
+      border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 1.2rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; min-width: 960px; }
+    thead th {
+      background: #e2e8f0; color: #1e293b; padding: 0.65rem 0.55rem; text-align: center;
+      font-weight: 600; white-space: nowrap; border-right: 1px solid #cbd5e1;
+    }
+    thead th:first-child { text-align: left; }
+    thead tr.grp-head th { background: #cbd5e1; color: #1e293b; font-size: 0.82rem; border-bottom: 1px solid #94a3b8; }
+    tbody td {
+      padding: 0.55rem 0.55rem; border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9; white-space: nowrap;
+    }
+    tbody tr:hover { background: #f1f5f9; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .best { background: #ecfdf5 !important; }
+    .best td:first-child { border-left: 4px solid #10b981; }
+
+    /* Tabs & Mode Buttons — 明確對比色的 Hover 樣式 */
+    .tabs { display: flex; gap: 0.45rem; margin-bottom: 0.8rem; flex-wrap: wrap; align-items: center; }
+    .tab-btn {
+      background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px;
+      padding: 0.48rem 0.95rem; font-size: 0.83rem; font-weight: 600; cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: #64748b; color: #ffffff; border-color: #475569; }
+    .tab-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .tab-btn.active:hover { background: #1e40af; color: #ffffff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .chart-controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+    .mode-btn {
+      background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px;
+      padding: 0.42rem 0.9rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .mode-btn:hover { background: #cbd5e1; color: #0f172a; }
+    .mode-btn.active { background: var(--teal); color: #ffffff; border-color: var(--teal); }
+    .mode-btn.active:hover { background: #115e59; color: #ffffff; }
+
+    /* Charts 2x2 Grid */
+    .chart-grid-2 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.2rem;
+    }
+    .chart-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 1rem 1.1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      break-inside: avoid;
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-title { font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 0.2rem; }
+    .chart-sub { font-size: 0.76rem; color: var(--text2); margin-bottom: 0.75rem; }
+    .chart-box { position: relative; height: 290px; }
+    .chart-box.tall { height: 370px; }
+
+    .insight-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 1.1rem; font-size: 0.85rem; }
+    .card h3 { font-size: 0.95rem; margin-bottom: 0.4rem; color: #0f172a; }
+    /* 摘要分頁標籤 */
+    .summary-tabs { display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .sum-tab { padding:0.5rem 0.95rem; border:1px solid var(--border); background:#fff; border-radius:6px; cursor:pointer; font-size:0.85rem; font-weight:600; color:#334155; white-space:nowrap; }
+    .sum-tab:hover { border-color:#1d4ed8; color:#1d4ed8; }
+    .sum-tab.active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+    .sum-cards-grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:1rem; }
+    .print-summary-groups { display: none; }
+    @media (max-width: 900px) { .sum-cards-grid { grid-template-columns: 1fr; } .summary-tabs { justify-content:center; } }
+
+    @media (max-width: 1100px) {
+      .spec-grid { grid-template-columns: repeat(2, 1fr); }
+      .spec-card.bs-card { grid-column: span 2; }
+      .spec-card.bs-card { grid-column: span 2; }
+    }
+    @media (max-width: 768px) {
+      body { padding: 1rem 0.75rem; }
+      .spec-grid, .chart-grid-2, .bs-layout { grid-template-columns: 1fr; }
+      .spec-card.bs-card { grid-column: span 1; }
+      .chart-box { height: 260px; }
+    }
+    @page {
+      size: A4 landscape;
+      margin: 2.5mm 10mm;
+    }
+    @media print {
+      html, body { width: auto !important; background: #fff !important; }
+      body {
+        padding: 0 !important;
+        font-size: 9pt;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .container { width: 100%; max-width: none; margin: 0; }
+      .actions, .quick-nav, .tabs, .chart-controls { display: none !important; }
+      header { break-inside: avoid; page-break-inside: avoid; margin-bottom: 5mm; padding-bottom: 3mm; }
+      h1 { font-size: 18pt; }
+      h2 { font-size: 13pt; margin: 3mm 0 1.5mm; break-after: avoid; page-break-after: avoid; }
+      .tab-panel { display: block !important; margin-bottom: 5mm; }
+      .spec-grid { display: block; margin-bottom: 4mm; }
+      .spec-card {
+        margin-bottom: 5mm;
+        box-shadow: none;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .spec-card.bs-card { display: block; width: 100%; }
+      .bs-svg-wrap { break-inside: avoid; page-break-inside: avoid; }
+      .chart-grid-2 {
+        display: contents !important;
+        margin: 0;
+        font-size: 0;
+      }
+      .chart-card {
+        display: inline-block;
+        vertical-align: top;
+        width: calc(50% - 4mm);
+        font-size: 9pt;
+        min-width: 0;
+        margin: 0 1mm 3mm;
+        padding: 2mm;
+        overflow: hidden;
+        box-shadow: none;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .chart-card.full {
+        display: block;
+        width: 100%;
+        margin: 0 0 3mm;
+      }
+      .chart-box { height: 68mm !important; overflow: hidden; }
+      .chart-box.tall { height: 78mm !important; }
+      .chart-box canvas { display: block; width: 100% !important; height: 100% !important; }
+      .summary-tabs, #sumCards { display: none !important; }
+      .print-summary-groups { display: block !important; }
+      .print-summary-group { margin-bottom: 1.5mm; break-inside: avoid; page-break-inside: avoid; }
+      .print-summary-title { margin: 1mm 0; font-size: 9pt; break-after: avoid; page-break-after: avoid; }
+      #printSummaryGroups .sum-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 2mm; }
+      #printSummaryGroups .card { padding: 2mm !important; border-radius: 2mm; box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+      #printSummaryGroups .card > div:first-child { margin-bottom: 1mm !important; font-size: 8pt !important; line-height: 1.15; }
+      #printSummaryGroups .card > div:last-child {
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        grid-template-rows: repeat(8, auto) !important;
+        gap: 0.5mm 1mm !important;
+        min-height: 0 !important;
+      }
+      #printSummaryGroups .card > div:last-child > div:nth-child(odd) { font-size: 6.5pt !important; line-height: 1.1; }
+      #printSummaryGroups .card > div:last-child > div:nth-child(even) { font-size: 8.5pt !important; line-height: 1.1; }
+      .card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+      .insight-grid { display: block; font-size: 0; }
+      .insight-grid > .card {
+        display: inline-block;
+        vertical-align: top;
+        width: calc(25% - 4mm);
+        margin: 0 1mm 2mm;
+        padding: 2mm;
+        font-size: 7pt;
+      }
+      .insight-grid > .card h3 { font-size: 8pt; margin-bottom: 1mm; }
+      .insight-grid > .card p { line-height: 1.25; }
+      #annual {
+        margin-top: 3mm;
+        margin-bottom: 1.5mm;
+        break-before: page;
+        page-break-before: always;
+      }
+      #charts-trend {
+        break-before: page;
+        page-break-before: always;
+      }
+      #chartTrendAllCard {
+        break-before: page;
+        page-break-before: always;
+      }
+      #charts-exec {
+        break-before: page;
+        page-break-before: always;
+      }
+      .tab-panel { margin-bottom: 2mm; }
+      .table-wrap { overflow: visible; border: 0; box-shadow: none; margin-bottom: 2mm; }
+      table { width: 100%; min-width: 0; font-size: 6pt; line-height: 1.05; table-layout: auto; }
+      thead { display: table-header-group; }
+      tfoot { display: table-footer-group; }
+      thead th, tbody td { padding: 0.6mm 0.7mm; line-height: 1.05; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+    }
+    :root { color-scheme: dark; --bg:#0a0b0d; --card:#111317; --border:#273142; --text:#e5eaf3; --text2:#a6b1c2; --primary:#2563eb; --teal:#0f766e; --green:#4ade80; --red:#fb7185; }
+    body { background:var(--bg); color:var(--text); }
+    h1,h2,.spec-card h3,.chart-title,.card h3 { color:#f3f6fb !important; }
+    h2 { border-color:#273142; }
+    header { border-color:#273142; }
+    .quick-nav a { color:#dbeafe; background:#17243b; }
+    .quick-nav a:hover { background:#223557; }
+    .spec-card,.chart-card,.card,.table-wrap { background:#111317 !important; border-color:#273142; color:#dbe4f0; box-shadow:0 1px 4px rgba(0,0,0,.28); }
+    .spec-card.blue,.spec-card.purple,.spec-card.teal,.spec-card.amber,.spec-card.bs-card { background:#121720 !important; }
+    .spec-card ul,.bs-params,.chart-sub,.sub { color:#a6b1c2 !important; }
+    .spec-card code { color:#e5eaf3; background:#222a36; }
+    .bs-svg-wrap { background:#111317; border-color:#273142; }
+    .bs-payoff > rect:first-of-type { fill:#111317; }
+    .bs-payoff rect[x="775"][y="83"] { fill:#171d27 !important; stroke:#303b4d !important; }
+    .bs-payoff text { fill:#cbd5e1 !important; }
+    .bs-payoff line { stroke:#465366; }
+    .table-wrap { overflow-x:auto; }
+    thead th,thead tr.grp-head th { background:#202938 !important; color:#e5eaf3 !important; border-color:#344154 !important; }
+    tbody td { border-color:#293343 !important; color:#dbe4f0; }
+    tbody tr:hover { background:#1a2230 !important; }
+    .best { background:#123125 !important; }
+    .tab-btn,.mode-btn,.sum-tab { background:#1b2330; color:#dbe4f0; border-color:#344154; }
+    .tab-btn:hover,.mode-btn:hover { background:#2b3749; color:#fff; }
+    .sum-tab:hover { color:#93c5fd; }
+    .sum-tab.active,.tab-btn.active { background:#1d4ed8; color:#fff; }
+    .sum-cards-grid .card > div:first-child { color:#f3f6fb !important; }
+    .sum-cards-grid .card > div:last-child > div:nth-child(odd) { color:#a6b1c2 !important; }
+    .sum-cards-grid .card > div:last-child > div:nth-child(even) { color:#e5eaf3 !important; }
+    .sum-cards-grid .card > div:last-child > div:nth-child(14),.sum-cards-grid .card > div:last-child > div:nth-child(16) { color:#fb7185 !important; }
+    .insight-grid .card p,.insight-grid .card div { color:#cbd5e1; }
+    @media (max-width:768px) { body { padding:1rem .75rem; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>台股主動式ETF搭配選擇權策略回測報告</h1>
+      <div class="sub">回測區間：2019/01 ~ 2026/06（暖機 2018-12-18）｜ 起始 NAV = 10 元 ｜ 三組九情境統一基準橫向對比</div>
+    </div>
+    <div class="actions">
+      <button class="act-btn" onclick="exportCSV()">📥 下載完整資料 CSV（總覽・逐年・月度）</button>
+      <button class="act-btn sec" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>
+    </div>
+  </header>
+
+  <div class="quick-nav">
+    <a href="#specs">📌 策略與配息規格</a>
+    <a href="#summary">📊 一、九情境總覽表</a>
+    <a href="#annual">📅 二、逐年績效明細</a>
+    <a href="#charts-trend">📈 三、累積報酬 / NAV 走勢圖</a>
+    <a href="#charts-yield">💰 四、配息率與風險 (MaxDD) 圖</a>
+    <a href="#charts-exec">🏆 五、決策輔助視角</a>
+  </div>
+
+  <!-- 規格說明區（無留白 3 欄 + span-2 BS 圖解） -->
+  <h2 id="specs">📌 配息與風險控制規格 &amp; 指數編製規則</h2>
+  <div class="spec-grid">
+    <div class="spec-card blue">
+      <h3>1. 配息與風險控制規格</h3>
+      <ul>
+        <li><strong>目標年化配息率上限 15%</strong>：每月第 11 個營業日評價，上限封頂於 <code>除息前 NAV × (15% ÷ 12)</code>。NAV 下跌時配息金額自動等比例縮減以止血，同時維持 15% 配息率。</li>
+        <li><strong>剩餘資金遞延滾存</strong>：當月超過 15% 的權利金與股息保留在各自儲備池中，遞延至未來權利金較薄的月份補足。</li>
+        <li><strong>瀑布三層制＋破發鎖定保護</strong>：① 選擇權權利金池 → ② 成分股股息池（年均 3.8%）→ ③ 已實現資本利得池。當 <code>NAV &lt; 10 元</code> 時第 ③ 層自動鎖死（0 元），且絕不變賣現貨本金硬湊。</li>
+      </ul>
+    </div>
+
+    <div class="spec-card purple">
+      <h3>2. 主動指數規格（台股動能領航主動指數）</h3>
+      <ul>
+        <li><strong>選股與正報酬動能過濾（保底 30 檔）</strong>：每季定審先選取台股 Beta 前 50 大個股，再剔除近期報酬為負的標的；若合格檔數不足，保底維持至少 30 檔。</li>
+        <li><strong>個股 -15% 動態停損</strong>：換股建倉後每日檢查收盤價，跌破進場成本 -15% 即於次日停損剔除，權重依比例平攤給剩餘成分股。</li>
+        <li><strong>安全下限 15 檔暫停</strong>：若某季連續停損導致剩餘成分股降至 15 檔，停損機制暫停，避免過度集中，持有至下季換股重新洗牌。</li>
+      </ul>
+    </div>
+
+    <div class="spec-card teal">
+      <h3>3. 混合指數規格（動能領航主動 + 高股息）</h3>
+      <ul>
+        <li><strong>兩大子指數</strong>：<code>台股動能領航主動指數</code>（含 -15% 停損）＋ <code>高股息指數 (ICTWHDR)</code>，每季 1/4/7/10 月初再平衡，採日報酬連鎖計算確保換股日淨值連續不跳空。</li>
+        <li><strong>第一層（長線 120 日開關）</strong>：若主動指數 120 日累積報酬 <code>≤ 0%</code>，進入防禦模式（<strong>30% 主動 + 70% 高息</strong>）。</li>
+        <li><strong>第二層（短線 60 日插值）</strong>：若長線 &gt; 0%，再看 60 日報酬：<code>≥ +5%</code> 配置 <strong>70% 主動 + 30% 高息</strong>；<code>≤ -5%</code> 配置 <strong>30% 主動 + 70% 高息</strong>；介於 -5% ~ +5% 採線性平滑插值。</li>
+      </ul>
+    </div>
+
+    <div class="spec-card amber">
+      <h3>4. 選擇權配置與雙軌輪動條件規格</h3>
+      <ul>
+        <li><strong>組 1 ~ 組 3（對齊期貨比例）</strong>：依序測試 <code>S1 (90%現貨 / 10%期貨 / 10% ATM CC)</code>、<code>S2 (80/20/20)</code>、<code>S3 (85/15/15)</code>，CC 採當週與下週雙軌輪動。</li>
+        <li><strong>組 2（Buy Put 策略：7% Covered Call + 3% Put 對齊 10% 期貨）</strong>：配置 <strong>90% 主動現貨 + 10% 台指期多單</strong>；其中 10% 期貨曝險對應 <strong>7% Covered Call（週三 3.5% ＋ 週五 3.5%）＋ 3% Buy Put 保護</strong>（7% + 3% = 10%，對齊期貨比例）。</li>
+        <li><strong>Buy Put 測試檔位</strong>：每月首個交易日買入月底到期月 Put，測試價外 <code>OTM-8 (-400點)</code>、<code>OTM-9 (-450點)</code>、<code>OTM-10 (-500點)</code>，每個履約價間隔 50 點。</li>
+      </ul>
+    </div>
+
+    <div class="spec-card bs-card">
+      <h3>5. Black-Scholes (BS) 選擇權定價模型與損益結構圖解</h3>
+      <div class="bs-layout">
+        <div class="bs-svg-wrap">
+          <svg class="bs-payoff" viewBox="0 0 1120 470" role="img" aria-labelledby="bsTitle bsDesc" xmlns="http://www.w3.org/2000/svg">
+            <title id="bsTitle">期貨多單搭配 0.7 份 Covered Call 與 0.3 份 Buy Put 的到期損益示意</title>
+            <desc id="bsDesc">價格低於 Put 履約價時策略斜率為 0.7；Put 與 ATM Call 履約價之間斜率為 1；高於 Call 履約價時斜率為 0.3。</desc>
+            <rect x="1" y="1" width="1118" height="468" rx="14" fill="#fff"/>
+            <text x="28" y="40" font-size="23" font-weight="700" fill="#0f172a">期貨選擇權組合策略：做多期貨 + 0.7 Covered Call + 0.3 Buy Put</text>
+            <line x1="42" y1="57" x2="1078" y2="57" stroke="#e2e8f0"/>
+            <g font-family="'Microsoft JhengHei', sans-serif">
+              <text x="63" y="104" font-size="17" font-weight="700" fill="#334155">到期損益示意</text>
+              <line x1="95" y1="363" x2="740" y2="363" stroke="#94a3b8" stroke-width="1.5"/>
+              <line x1="95" y1="363" x2="95" y2="113" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="53" y="127" font-size="14" fill="#475569">損益</text>
+              <text x="660" y="389" font-size="14" fill="#475569">台指點位（到期）</text>
+              <line x1="95" y1="270" x2="740" y2="270" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+              <text x="100" y="263" font-size="12" fill="#64748b">0（損益平衡線）</text>
+              <line x1="378" y1="120" x2="378" y2="363" stroke="#cbd5e1" stroke-dasharray="4 5"/>
+              <line x1="535" y1="120" x2="535" y2="363" stroke="#cbd5e1" stroke-dasharray="4 5"/>
+              <text x="342" y="386" font-size="13" fill="#64748b">Put 履約價</text>
+              <text x="492" y="386" font-size="13" fill="#64748b">ATM Call 履約價</text>
+              <path d="M115 334 L378 281 L535 218 L714 164" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="8 7"/>
+              <text x="597" y="154" font-size="13" fill="#64748b">期貨多單（斜率 1）</text>
+              <path d="M115 322 L378 270 L535 207 L714 207" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="378" cy="270" r="6" fill="#0d9488"/>
+              <circle cx="535" cy="207" r="6" fill="#2563eb"/>
+              <text x="122" y="306" font-size="13" font-weight="700" fill="#0f766e">0.3 Buy Put：下檔緩衝</text>
+              <text x="388" y="251" font-size="13" font-weight="700" fill="#2563eb">期貨 + Put 保護</text>
+              <text x="545" y="195" font-size="13" font-weight="700" fill="#1d4ed8">0.7 Covered Call：上檔封頂</text>
+              <rect x="775" y="83" width="320" height="330" rx="12" fill="#171d27" stroke="#303b4d"/>
+              <text x="801" y="119" font-size="19" font-weight="700" fill="#0f172a">策略結構與直覺</text>
+              <circle cx="804" cy="153" r="4" fill="#2563eb"/><text x="819" y="158" font-size="14" fill="#334155">期貨多單 1.0 份</text>
+              <circle cx="804" cy="184" r="4" fill="#d97706"/><text x="819" y="189" font-size="14" fill="#334155">賣出 0.7 份 ATM Call</text>
+              <circle cx="804" cy="215" r="4" fill="#0d9488"/><text x="819" y="220" font-size="14" fill="#334155">買入 0.3 份價外 Put</text>
+              <line x1="801" y1="239" x2="1067" y2="239" stroke="#e2e8f0"/>
+              <text x="801" y="269" font-size="14" font-weight="700" fill="#0f172a">下跌時</text>
+              <text x="801" y="291" font-size="13" fill="#475569">Put 緩衝部分期貨跌幅，</text>
+              <text x="801" y="311" font-size="13" fill="#475569">組合斜率約為 0.7。</text>
+              <text x="801" y="344" font-size="14" font-weight="700" fill="#0f172a">上漲時</text>
+              <text x="801" y="366" font-size="13" fill="#475569">賣出 Call 收取權利金，</text>
+              <text x="801" y="386" font-size="13" fill="#475569">上檔參與度降至約 0.3。</text>
+              <text x="65" y="438" font-size="12" fill="#64748b">概念示意圖；實際損益另受權利金、履約價與到期時間影響。</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 一、總覽表（縱向卡片方式，避免橫向捲軸） -->
+  <h2 id="summary">📊 一、九情境全覽彙整對照表</h2>
+  <div class="summary-tabs">
+    <button class="sum-tab active" data-group="組1:混合主動+CC">組1：混合主動+期貨+CC</button>
+    <button class="sum-tab" data-group="組2:Buy Put三情境">組2：主動+期貨+CC+Buy Put</button>
+    <button class="sum-tab" data-group="組3:主動指數">組3：主動+期貨+CC</button>
+  </div>
+  <div id="sumCards" class="sum-cards-grid"></div>
+  <div id="printSummaryGroups" class="print-summary-groups" aria-hidden="true"></div>
+
+  <!-- 二、逐年明細 -->
+  <h2 id="annual">📅 二、逐年績效明細（完整四指標：PR% / TR% / 配息率 / 年末 NAV）</h2>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('g1', this)">組1：混合主動+期貨+CC</button>
+    <button class="tab-btn" onclick="showTab('g2', this)">組2：主動+期貨+CC+Buy Put</button>
+    <button class="tab-btn" onclick="showTab('g3', this)">組3：主動+期貨+CC</button>
+  </div>
+
+  <div id="g1" class="tab-panel active"><div class="table-wrap"><table id="tbl-g1"></table></div></div>
+  <div id="g2" class="tab-panel"><div class="table-wrap"><table id="tbl-g2"></table></div></div>
+  <div id="g3" class="tab-panel"><div class="table-wrap"><table id="tbl-g3"></table></div></div>
+
+  <!-- 三、走勢圖 (2x2 網格無留白 + 全寬總比較圖) -->
+  <h2 id="charts-trend">📈 三、累積報酬率 (TR%) 與除息後 NAV 走勢比較圖</h2>
+  <div class="chart-controls">
+    <span style="font-size:0.85rem;font-weight:700;color:#334155;">切換顯示指標：</span>
+    <button class="mode-btn active" id="btn-mode-nav" onclick="setTrendMode('nav', this)">除息後 NAV（元，起始 10 元）</button>
+    <button class="mode-btn" id="btn-mode-tr" onclick="setTrendMode('tr_pct', this)">標準化累積含息報酬率（TR %，0% 起跳）</button>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-title">組 1：混合主動指數 (S1 / S2 / S3)</div>
+      <div class="chart-sub">比較混合高息後不同 CC 權重之淨值與累積報酬走勢</div>
+      <div class="chart-box"><canvas id="chartTrendG1"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">組 2：Buy Put 三情境 (OTM-8 / 9 / 10)</div>
+      <div class="chart-sub">90%主動 + 10%期貨 + 7%CC + 3%Put（三檔走勢高度貼近）</div>
+      <div class="chart-box"><canvas id="chartTrendG2"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">組 3：台灣動能領航主動指數 (S1 / S2 / S3)</div>
+      <div class="chart-sub">動能領航主動指數三情境在 15% 封頂遞延機制下的淨值走勢</div>
+      <div class="chart-box"><canvas id="chartTrendG3"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">台灣動能領航主動指數vs 原版 TOP50 vs TAIEX vs 台灣50指數 (TW50)</div>
+      <div class="chart-sub">純指數走勢比較（已排除 Covered Call 策略），以 2018-12-18 為共同基準，顯示至 2026-06</div>
+      <div class="chart-box"><canvas id="chartTrendBench"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div id="chartTrendAllCard" class="chart-card full">
+      <div class="chart-title">跨組全策略走勢總比較（9 大情境同台對比）</div>
+      <div class="chart-sub">點選下方圖例可單獨隱藏/顯示特定策略；可自由切換「除息後 NAV」或「累積含息報酬率 TR%」</div>
+      <div class="chart-box tall"><canvas id="chartTrendAll"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 四、配息率與跌幅/MaxDD比較圖 -->
+  <h2 id="charts-yield">💰 四、配息率與跌幅 / MaxDD 多維度比較圖</h2>
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-title">各組與跨組：平均年化配息率 vs 累計配息（元）</div>
+      <div class="chart-sub">所有策略均穩守 14.39%~15.00% 年化配息率，Buy Put 組累計領息高達 13.54 元</div>
+      <div class="chart-box"><canvas id="chartYieldAll"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">各組與跨組：2022 熊市跌幅 vs 全期 MaxDD（NAV / TR）</div>
+      <div class="chart-sub">比較空頭年最大價格跌幅與全期最大回撤（數值越接近 0 越抗跌）</div>
+      <div class="chart-box"><canvas id="chartDDAll"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 五、決策輔助視角 -->
+  <h2 id="charts-exec">🏆 五、決策輔助視角（風險報酬效率 &amp; 10 元面額防線）</h2>
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-title">風險報酬效率象限：TR CAGR vs 全期含息 MaxDD</div>
+      <div class="chart-sub">越靠「右上角」（高年化報酬、較小含息回撤）代表風險調整後效益最佳</div>
+      <div class="chart-box"><canvas id="chartScatter"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">淨值保護能力：全期交易日 NAV ≥ 10 元達成率（%）</div>
+      <div class="chart-sub">Buy Put 組超過 91% 的交易日站穩 10 元面額之上，大幅領先其餘組合</div>
+      <div class="chart-box"><canvas id="chartAbove10"></canvas></div>
+    </div>
+  </div>
+
+  <h2>💡 六、核心結論摘要</h2>
+  <div class="insight-grid">
+    <div class="card">
+      <h3>🏆 最優策略：Buy Put OTM-10 (90/10/7/3)</h3>
+      <p>將 CC 降載至 <strong>7%</strong> 保留多頭爆發力，搭配 3% Put 保護與 15% 配息封頂：全期 <strong>91.3% 天數 NAV ≥ 10 元</strong>（2022 熊市年底仍守在 11.08 元），期末 NAV 達 <strong>23.92 元</strong>、TR CAGR <strong>29.91%</strong>、累計配息 <strong>13.54 元</strong>。</p>
+    </div>
+    <div class="card">
+      <h3>🟣 主動指數純 CC：僅 S1 穩守 10 元之上</h3>
+      <p>在 15% 封頂遞延機制下，主動 S1 期末 NAV 達 <strong>14.07 元</strong>、TR CAGR <strong>21.81%</strong>。S2/S3 因期貨＋CC 權重高達 15%～20% 且每年實質領滿 15% 配息，在 2022～2025 累積較大 NAV 消耗。</p>
+    </div>
+    <div class="card">
+      <h3>🔵 混合高息指數：防禦卻拖累淨值修復</h3>
+      <p>高股息指數價格成長動能較慢，在空頭/盤整切換至 70% 高息雖微幅降低單年波動，卻使混合 S1 的 TR CAGR 降至 14.24%。當總報酬低於 15% 配息率時，長期 NAV 便緩步低於 10 元（8.79 元）。</p>
+    </div>
+    <div class="card">
+      <h3>📊 動能領航指數 vs 基準指數：Covered Call 的多頭績效抵銷效應</h3>
+      <p>從「台灣動能領航主動指數 vs 台灣加權指數」圖可見，Covered Call 會收取權利金但上漲截斷，因此在多頭市場現貨指數績效越強勁，越能抵銷 Covered Call 帶來的績效負面效果。動能領航主動指數在強勁多頭行情中表現越佳，CC 的相對拖累反而越小。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const REPORT_DATA = {"summaries":[{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","spec":"90%混合主動 + 10%期貨 + 10%ATM CC (當週10%+下週0%)","final_nav":8.79,"min_nav":4.85,"pct_days_nav_ge_10":22.5,"cum_dps":9.06,"avg_ann_yield_pct":14.8,"tr_cagr_pct":14.24,"cum_tr_pct":171.12,"pr_2022_pct":-36.56,"max_dd_nav_pct":-57.37,"max_dd_tr_pct":-32.74},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","spec":"85%混合主動 + 15%期貨 + 15%ATM CC (當週10%+下週5%)","final_nav":5.44,"min_nav":3.38,"pct_days_nav_ge_10":4.0,"cum_dps":7.64,"avg_ann_yield_pct":15.0,"tr_cagr_pct":7.4,"cum_tr_pct":70.7,"pr_2022_pct":-39.32,"max_dd_nav_pct":-68.12,"max_dd_tr_pct":-37.94},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","spec":"80%混合主動 + 20%期貨 + 20%ATM CC (當週15%+下週5%)","final_nav":3.64,"min_nav":2.48,"pct_days_nav_ge_10":3.6,"cum_dps":6.65,"avg_ann_yield_pct":15.0,"tr_cagr_pct":1.81,"cum_tr_pct":14.38,"pr_2022_pct":-41.64,"max_dd_nav_pct":-76.26,"max_dd_tr_pct":-47.3},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","spec":"90%主動指數 + 10%期貨 + 7%ATM CC(週三3.5%+週五3.5%) + 3%Put OTM-8","final_nav":23.87,"min_nav":7.69,"pct_days_nav_ge_10":91.1,"cum_dps":13.52,"avg_ann_yield_pct":14.39,"tr_cagr_pct":29.88,"cum_tr_pct":609.34,"pr_2022_pct":-32.14,"max_dd_nav_pct":-46.08,"max_dd_tr_pct":-30.3},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","spec":"90%主動指數 + 10%期貨 + 7%ATM CC(週三3.5%+週五3.5%) + 3%Put OTM-9","final_nav":23.9,"min_nav":7.69,"pct_days_nav_ge_10":91.2,"cum_dps":13.53,"avg_ann_yield_pct":14.39,"tr_cagr_pct":29.9,"cum_tr_pct":610.05,"pr_2022_pct":-32.15,"max_dd_nav_pct":-46.07,"max_dd_tr_pct":-30.31},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","spec":"90%主動指數 + 10%期貨 + 7%ATM CC(週三3.5%+週五3.5%) + 3%Put OTM-10","final_nav":23.92,"min_nav":7.69,"pct_days_nav_ge_10":91.3,"cum_dps":13.54,"avg_ann_yield_pct":14.39,"tr_cagr_pct":29.91,"cum_tr_pct":610.7,"pr_2022_pct":-32.15,"max_dd_nav_pct":-46.06,"max_dd_tr_pct":-30.32},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","spec":"90%主動指數 + 10%期貨 + 10%ATM CC (當週10%+下週0%)","final_nav":14.07,"min_nav":6.07,"pct_days_nav_ge_10":38.2,"cum_dps":11.08,"avg_ann_yield_pct":14.99,"tr_cagr_pct":21.81,"cum_tr_pct":338.68,"pr_2022_pct":-35.46,"max_dd_nav_pct":-55.31,"max_dd_tr_pct":-32.35},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","spec":"85%主動指數 + 15%期貨 + 15%ATM CC (當週10%+下週5%)","final_nav":8.62,"min_nav":4.27,"pct_days_nav_ge_10":24.5,"cum_dps":9.08,"avg_ann_yield_pct":15.0,"tr_cagr_pct":14.14,"cum_tr_pct":169.39,"pr_2022_pct":-38.25,"max_dd_nav_pct":-63.11,"max_dd_tr_pct":-37.7},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","spec":"80%主動指數 + 20%期貨 + 20%ATM CC (當週15%+下週5%)","final_nav":5.62,"min_nav":3.16,"pct_days_nav_ge_10":4.5,"cum_dps":7.75,"avg_ann_yield_pct":15.0,"tr_cagr_pct":7.83,"cum_tr_pct":75.99,"pr_2022_pct":-40.66,"max_dd_nav_pct":-70.18,"max_dd_tr_pct":-45.98}],"annuals":[{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2019,"pr_pct":3.05,"tr_pct":19.7,"annual_dps":1.5318,"avg_ann_yield_pct":14.89,"end_nav":10.21},{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2020,"pr_pct":-4.72,"tr_pct":10.32,"annual_dps":1.305,"avg_ann_yield_pct":14.57,"end_nav":9.72},{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2021,"pr_pct":9.33,"tr_pct":26.05,"annual_dps":1.4671,"avg_ann_yield_pct":14.15,"end_nav":10.63},{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2022,"pr_pct":-36.56,"tr_pct":-26.31,"annual_dps":1.2459,"avg_ann_yield_pct":14.87,"end_nav":6.75},{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2023,"pr_pct":11.69,"tr_pct":29.88,"annual_dps":1.0776,"avg_ann_yield_pct":15.0,"end_nav":7.53},{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2024,"pr_pct":-16.55,"tr_pct":-2.95,"annual_dps":1.0808,"avg_ann_yield_pct":15.0,"end_nav":6.29},{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2025,"pr_pct":-11.59,"tr_pct":2.82,"annual_dps":0.8317,"avg_ann_yield_pct":15.0,"end_nav":5.56},{"group":"組1:混合主動+CC","scenario":"混合主動 S1 (90/10/10)","year":2026,"pr_pct":58.15,"tr_pct":70.55,"annual_dps":0.5224,"avg_ann_yield_pct":15.0,"end_nav":8.79},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2019,"pr_pct":-1.73,"tr_pct":14.28,"annual_dps":1.5014,"avg_ann_yield_pct":15.0,"end_nav":9.71},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2020,"pr_pct":-10.29,"tr_pct":4.33,"annual_dps":1.2465,"avg_ann_yield_pct":15.0,"end_nav":8.71},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2021,"pr_pct":1.35,"tr_pct":17.87,"annual_dps":1.3307,"avg_ann_yield_pct":15.0,"end_nav":8.83},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2022,"pr_pct":-39.32,"tr_pct":-29.43,"annual_dps":1.0291,"avg_ann_yield_pct":15.0,"end_nav":5.36},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2023,"pr_pct":5.55,"tr_pct":22.74,"annual_dps":0.8316,"avg_ann_yield_pct":15.0,"end_nav":5.66},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2024,"pr_pct":-21.35,"tr_pct":-8.54,"annual_dps":0.7884,"avg_ann_yield_pct":15.0,"end_nav":4.45},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2025,"pr_pct":-16.79,"tr_pct":-3.23,"annual_dps":0.574,"avg_ann_yield_pct":15.0,"end_nav":3.7},{"group":"組1:混合主動+CC","scenario":"混合主動 S3 (85/15/15)","year":2026,"pr_pct":46.93,"tr_pct":58.44,"annual_dps":0.3357,"avg_ann_yield_pct":15.0,"end_nav":5.44},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2019,"pr_pct":-5.18,"tr_pct":10.27,"annual_dps":1.4715,"avg_ann_yield_pct":15.0,"end_nav":9.36},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2020,"pr_pct":-14.69,"tr_pct":-0.79,"annual_dps":1.1761,"avg_ann_yield_pct":15.0,"end_nav":7.98},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2021,"pr_pct":-4.29,"tr_pct":11.31,"annual_dps":1.1827,"avg_ann_yield_pct":15.0,"end_nav":7.64},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2022,"pr_pct":-41.64,"tr_pct":-32.13,"annual_dps":0.8786,"avg_ann_yield_pct":15.0,"end_nav":4.46},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2023,"pr_pct":0.45,"tr_pct":16.82,"annual_dps":0.6744,"avg_ann_yield_pct":15.0,"end_nav":4.48},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2024,"pr_pct":-24.93,"tr_pct":-12.7,"annual_dps":0.6093,"avg_ann_yield_pct":15.0,"end_nav":3.36},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2025,"pr_pct":-20.9,"tr_pct":-8.01,"annual_dps":0.4244,"avg_ann_yield_pct":15.0,"end_nav":2.66},{"group":"組1:混合主動+CC","scenario":"混合主動 S2 (80/20/20)","year":2026,"pr_pct":36.82,"tr_pct":47.55,"annual_dps":0.233,"avg_ann_yield_pct":15.0,"end_nav":3.64},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2019,"pr_pct":11.23,"tr_pct":29.35,"annual_dps":1.6252,"avg_ann_yield_pct":15.0,"end_nav":11.09},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2020,"pr_pct":13.69,"tr_pct":29.3,"annual_dps":1.3458,"avg_ann_yield_pct":12.79,"end_nav":12.61},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2021,"pr_pct":29.35,"tr_pct":50.42,"annual_dps":2.164,"avg_ann_yield_pct":15.0,"end_nav":16.31},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2022,"pr_pct":-32.14,"tr_pct":-21.09,"annual_dps":1.9577,"avg_ann_yield_pct":15.0,"end_nav":11.07},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2023,"pr_pct":19.09,"tr_pct":38.49,"annual_dps":1.8517,"avg_ann_yield_pct":15.0,"end_nav":13.18},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2024,"pr_pct":-11.42,"tr_pct":3.01,"annual_dps":1.9182,"avg_ann_yield_pct":15.0,"end_nav":11.68},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2025,"pr_pct":5.07,"tr_pct":19.34,"annual_dps":1.3774,"avg_ann_yield_pct":12.67,"end_nav":12.27},{"group":"組2:Buy Put三情境","scenario":"Put OTM-8 (90/10/7/3)","year":2026,"pr_pct":94.6,"tr_pct":109.86,"annual_dps":1.2846,"avg_ann_yield_pct":15.0,"end_nav":23.87},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2019,"pr_pct":11.26,"tr_pct":29.38,"annual_dps":1.6254,"avg_ann_yield_pct":15.0,"end_nav":11.09},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2020,"pr_pct":13.71,"tr_pct":29.32,"annual_dps":1.3462,"avg_ann_yield_pct":12.79,"end_nav":12.62},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2021,"pr_pct":29.37,"tr_pct":50.45,"annual_dps":2.1653,"avg_ann_yield_pct":15.0,"end_nav":16.32},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2022,"pr_pct":-32.15,"tr_pct":-21.09,"annual_dps":1.9589,"avg_ann_yield_pct":15.0,"end_nav":11.07},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2023,"pr_pct":19.11,"tr_pct":38.51,"annual_dps":1.853,"avg_ann_yield_pct":15.0,"end_nav":13.19},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2024,"pr_pct":-11.41,"tr_pct":3.02,"annual_dps":1.9198,"avg_ann_yield_pct":15.0,"end_nav":11.69},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2025,"pr_pct":5.08,"tr_pct":19.36,"annual_dps":1.3787,"avg_ann_yield_pct":12.67,"end_nav":12.28},{"group":"組2:Buy Put三情境","scenario":"Put OTM-9 (90/10/7/3)","year":2026,"pr_pct":94.61,"tr_pct":109.87,"annual_dps":1.2859,"avg_ann_yield_pct":15.0,"end_nav":23.9},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2019,"pr_pct":11.28,"tr_pct":29.41,"annual_dps":1.6256,"avg_ann_yield_pct":15.0,"end_nav":11.1},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2020,"pr_pct":13.73,"tr_pct":29.34,"annual_dps":1.3466,"avg_ann_yield_pct":12.79,"end_nav":12.62},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2021,"pr_pct":29.39,"tr_pct":50.47,"annual_dps":2.1664,"avg_ann_yield_pct":15.0,"end_nav":16.33},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2022,"pr_pct":-32.15,"tr_pct":-21.1,"annual_dps":1.9599,"avg_ann_yield_pct":15.0,"end_nav":11.08},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2023,"pr_pct":19.13,"tr_pct":38.54,"annual_dps":1.8542,"avg_ann_yield_pct":15.0,"end_nav":13.2},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2024,"pr_pct":-11.4,"tr_pct":3.03,"annual_dps":1.9212,"avg_ann_yield_pct":15.0,"end_nav":11.69},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2025,"pr_pct":5.09,"tr_pct":19.37,"annual_dps":1.3798,"avg_ann_yield_pct":12.67,"end_nav":12.29},{"group":"組2:Buy Put三情境","scenario":"Put OTM-10 (90/10/7/3)","year":2026,"pr_pct":94.63,"tr_pct":109.88,"annual_dps":1.287,"avg_ann_yield_pct":15.0,"end_nav":23.92},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2019,"pr_pct":6.74,"tr_pct":24.13,"annual_dps":1.5879,"avg_ann_yield_pct":15.0,"end_nav":10.62},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2020,"pr_pct":4.27,"tr_pct":21.26,"annual_dps":1.4237,"avg_ann_yield_pct":15.0,"end_nav":11.07},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2021,"pr_pct":21.7,"tr_pct":41.53,"annual_dps":1.8347,"avg_ann_yield_pct":15.0,"end_nav":13.47},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2022,"pr_pct":-35.46,"tr_pct":-24.95,"annual_dps":1.5885,"avg_ann_yield_pct":15.0,"end_nav":8.7},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2023,"pr_pct":13.04,"tr_pct":31.46,"annual_dps":1.4133,"avg_ann_yield_pct":15.0,"end_nav":9.83},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2024,"pr_pct":-17.12,"tr_pct":-3.66,"annual_dps":1.3767,"avg_ann_yield_pct":14.96,"end_nav":8.15},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2025,"pr_pct":-4.17,"tr_pct":11.45,"annual_dps":1.0716,"avg_ann_yield_pct":15.0,"end_nav":7.81},{"group":"組3:主動指數","scenario":"主動 S1 (90/10/10)","year":2026,"pr_pct":80.26,"tr_pct":94.39,"annual_dps":0.7853,"avg_ann_yield_pct":15.0,"end_nav":14.07},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2019,"pr_pct":1.7,"tr_pct":18.27,"annual_dps":1.5431,"avg_ann_yield_pct":15.0,"end_nav":10.09},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2020,"pr_pct":-1.89,"tr_pct":14.1,"annual_dps":1.318,"avg_ann_yield_pct":15.0,"end_nav":9.9},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2021,"pr_pct":13.1,"tr_pct":31.53,"annual_dps":1.5764,"avg_ann_yield_pct":15.0,"end_nav":11.2},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2022,"pr_pct":-38.25,"tr_pct":-28.19,"annual_dps":1.3015,"avg_ann_yield_pct":15.0,"end_nav":6.92},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2023,"pr_pct":6.77,"tr_pct":24.16,"annual_dps":1.0908,"avg_ann_yield_pct":15.0,"end_nav":7.38},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2024,"pr_pct":-21.89,"tr_pct":-9.16,"annual_dps":1.009,"avg_ann_yield_pct":15.0,"end_nav":5.77},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2025,"pr_pct":-10.19,"tr_pct":4.44,"annual_dps":0.7399,"avg_ann_yield_pct":15.0,"end_nav":5.18},{"group":"組3:主動指數","scenario":"主動 S3 (85/15/15)","year":2026,"pr_pct":66.36,"tr_pct":79.4,"annual_dps":0.5008,"avg_ann_yield_pct":15.0,"end_nav":8.62},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2019,"pr_pct":-2.06,"tr_pct":13.89,"annual_dps":1.5096,"avg_ann_yield_pct":15.0,"end_nav":9.7},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2020,"pr_pct":-7.18,"tr_pct":7.94,"annual_dps":1.2393,"avg_ann_yield_pct":15.0,"end_nav":9.0},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2021,"pr_pct":6.15,"tr_pct":23.45,"annual_dps":1.3868,"avg_ann_yield_pct":15.0,"end_nav":9.56},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2022,"pr_pct":-40.66,"tr_pct":-31.0,"annual_dps":1.0961,"avg_ann_yield_pct":15.0,"end_nav":5.67},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2023,"pr_pct":1.55,"tr_pct":18.1,"annual_dps":0.8711,"avg_ann_yield_pct":15.0,"end_nav":5.76},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2024,"pr_pct":-25.41,"tr_pct":-13.25,"annual_dps":0.7691,"avg_ann_yield_pct":15.0,"end_nav":4.3},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2025,"pr_pct":-15.0,"tr_pct":-1.15,"annual_dps":0.5392,"avg_ann_yield_pct":15.0,"end_nav":3.65},{"group":"組3:主動指數","scenario":"主動 S2 (80/20/20)","year":2026,"pr_pct":53.88,"tr_pct":65.94,"annual_dps":0.3397,"avg_ann_yield_pct":15.0,"end_nav":5.62}],"monthly":{"混合主動 S1 (90/10/10)":[{"ym":"2019-01","nav":10.32,"tr_pct":5.54},{"ym":"2019-02","nav":10.53,"tr_pct":9.05},{"ym":"2019-03","nav":10.66,"tr_pct":11.75},{"ym":"2019-04","nav":10.64,"tr_pct":13.01},{"ym":"2019-05","nav":9.93,"tr_pct":6.63},{"ym":"2019-06","nav":10.12,"tr_pct":10.1},{"ym":"2019-07","nav":10.05,"tr_pct":10.65},{"ym":"2019-08","nav":9.77,"tr_pct":8.95},{"ym":"2019-09","nav":9.94,"tr_pct":12.26},{"ym":"2019-10","nav":10.17,"tr_pct":16.26},{"ym":"2019-11","nav":10.13,"tr_pct":17.35},{"ym":"2019-12","nav":10.21,"tr_pct":19.7},{"ym":"2020-01","nav":9.65,"tr_pct":14.67},{"ym":"2020-02","nav":9.36,"tr_pct":12.08},{"ym":"2020-03","nav":7.91,"tr_pct":-4.03},{"ym":"2020-04","nav":8.67,"tr_pct":6.51},{"ym":"2020-05","nav":8.67,"tr_pct":7.79},{"ym":"2020-06","nav":8.8,"tr_pct":10.89},{"ym":"2020-07","nav":8.93,"tr_pct":13.93},{"ym":"2020-08","nav":8.62,"tr_pct":11.36},{"ym":"2020-09","nav":8.53,"tr_pct":11.63},{"ym":"2020-10","nav":8.48,"tr_pct":12.36},{"ym":"2020-11","nav":9.1,"tr_pct":22.04},{"ym":"2020-12","nav":9.72,"tr_pct":32.05},{"ym":"2021-01","nav":9.46,"tr_pct":30.04},{"ym":"2021-02","nav":9.83,"tr_pct":36.72},{"ym":"2021-03","nav":10.18,"tr_pct":42.51},{"ym":"2021-04","nav":10.98,"tr_pct":55.66},{"ym":"2021-05","nav":10.54,"tr_pct":51.14},{"ym":"2021-06","nav":11.18,"tr_pct":62.31},{"ym":"2021-07","nav":10.89,"tr_pct":60.04},{"ym":"2021-08","nav":10.53,"tr_pct":56.82},{"ym":"2021-09","nav":10.11,"tr_pct":52.48},{"ym":"2021-10","nav":10.22,"tr_pct":55.97},{"ym":"2021-11","nav":10.37,"tr_pct":60.31},{"ym":"2021-12","nav":10.63,"tr_pct":66.45},{"ym":"2022-01","nav":9.89,"tr_pct":56.73},{"ym":"2022-02","nav":9.99,"tr_pct":60.36},{"ym":"2022-03","nav":10.0,"tr_pct":62.33},{"ym":"2022-04","nav":9.46,"tr_pct":55.6},{"ym":"2022-05","nav":9.11,"tr_pct":51.77},{"ym":"2022-06","nav":7.71,"tr_pct":30.08},{"ym":"2022-07","nav":7.57,"tr_pct":29.34},{"ym":"2022-08","nav":7.41,"tr_pct":28.1},{"ym":"2022-09","nav":6.62,"tr_pct":15.92},{"ym":"2022-10","nav":6.47,"tr_pct":14.69},{"ym":"2022-11","nav":7.02,"tr_pct":26.03},{"ym":"2022-12","nav":6.75,"tr_pct":22.65},{"ym":"2023-01","nav":6.93,"tr_pct":27.58},{"ym":"2023-02","nav":7.06,"tr_pct":31.74},{"ym":"2023-03","nav":7.03,"tr_pct":32.68},{"ym":"2023-04","nav":6.79,"tr_pct":29.92},{"ym":"2023-05","nav":7.19,"tr_pct":39.27},{"ym":"2023-06","nav":7.07,"tr_pct":38.64},{"ym":"2023-07","nav":7.45,"tr_pct":47.89},{"ym":"2023-08","nav":7.36,"tr_pct":48.04},{"ym":"2023-09","nav":7.18,"tr_pct":46.2},{"ym":"2023-10","nav":6.86,"tr_pct":41.48},{"ym":"2023-11","nav":7.27,"tr_pct":51.75},{"ym":"2023-12","nav":7.53,"tr_pct":59.31},{"ym":"2024-01","nav":7.27,"tr_pct":55.69},{"ym":"2024-02","nav":7.4,"tr_pct":60.45},{"ym":"2024-03","nav":7.53,"tr_pct":65.47},{"ym":"2024-04","nav":7.39,"tr_pct":64.27},{"ym":"2024-05","nav":7.6,"tr_pct":71.17},{"ym":"2024-06","nav":7.75,"tr_pct":76.7},{"ym":"2024-07","nav":7.15,"tr_pct":65.11},{"ym":"2024-08","nav":7.01,"tr_pct":64.02},{"ym":"2024-09","nav":6.84,"tr_pct":62.03},{"ym":"2024-10","nav":6.63,"tr_pct":58.93},{"ym":"2024-11","nav":6.33,"tr_pct":53.64},{"ym":"2024-12","nav":6.29,"tr_pct":54.61},{"ym":"2025-01","nav":6.24,"tr_pct":55.35},{"ym":"2025-02","nav":6.26,"tr_pct":57.9},{"ym":"2025-03","nav":5.78,"tr_pct":47.58},{"ym":"2025-04","nav":5.36,"tr_pct":38.54},{"ym":"2025-05","nav":5.37,"tr_pct":40.72},{"ym":"2025-06","nav":5.13,"tr_pct":35.99},{"ym":"2025-07","nav":5.1,"tr_pct":37.05},{"ym":"2025-08","nav":5.0,"tr_pct":35.89},{"ym":"2025-09","nav":5.07,"tr_pct":39.54},{"ym":"2025-10","nav":5.48,"tr_pct":52.87},{"ym":"2025-11","nav":5.32,"tr_pct":50.18},{"ym":"2025-12","nav":5.56,"tr_pct":58.97},{"ym":"2026-01","nav":6.22,"tr_pct":80.14},{"ym":"2026-02","nav":6.66,"tr_pct":95.25},{"ym":"2026-03","nav":5.83,"tr_pct":73.01},{"ym":"2026-04","nav":6.76,"tr_pct":103.3},{"ym":"2026-05","nav":8.28,"tr_pct":152.21},{"ym":"2026-06","nav":8.79,"tr_pct":171.12}],"混合主動 S3 (85/15/15)":[{"ym":"2019-01","nav":10.23,"tr_pct":4.82},{"ym":"2019-02","nav":10.4,"tr_pct":7.9},{"ym":"2019-03","nav":10.47,"tr_pct":10.04},{"ym":"2019-04","nav":10.43,"tr_pct":11.03},{"ym":"2019-05","nav":9.7,"tr_pct":4.55},{"ym":"2019-06","nav":9.85,"tr_pct":7.49},{"ym":"2019-07","nav":9.75,"tr_pct":7.77},{"ym":"2019-08","nav":9.45,"tr_pct":5.75},{"ym":"2019-09","nav":9.57,"tr_pct":8.46},{"ym":"2019-10","nav":9.75,"tr_pct":11.87},{"ym":"2019-11","nav":9.69,"tr_pct":12.57},{"ym":"2019-12","nav":9.71,"tr_pct":14.28},{"ym":"2020-01","nav":9.17,"tr_pct":9.22},{"ym":"2020-02","nav":8.83,"tr_pct":6.57},{"ym":"2020-03","nav":7.43,"tr_pct":-9.22},{"ym":"2020-04","nav":8.03,"tr_pct":-0.66},{"ym":"2020-05","nav":8.03,"tr_pct":0.63},{"ym":"2020-06","nav":8.12,"tr_pct":3.08},{"ym":"2020-07","nav":8.21,"tr_pct":5.46},{"ym":"2020-08","nav":7.91,"tr_pct":2.99},{"ym":"2020-09","nav":7.8,"tr_pct":2.85},{"ym":"2020-10","nav":7.74,"tr_pct":3.23},{"ym":"2020-11","nav":8.22,"tr_pct":11.12},{"ym":"2020-12","nav":8.71,"tr_pct":19.23},{"ym":"2021-01","nav":8.42,"tr_pct":16.7},{"ym":"2021-02","nav":8.69,"tr_pct":21.89},{"ym":"2021-03","nav":8.89,"tr_pct":26.35},{"ym":"2021-04","nav":9.49,"tr_pct":36.58},{"ym":"2021-05","nav":9.03,"tr_pct":31.65},{"ym":"2021-06","nav":9.51,"tr_pct":40.38},{"ym":"2021-07","nav":9.24,"tr_pct":38.15},{"ym":"2021-08","nav":8.89,"tr_pct":34.59},{"ym":"2021-09","nav":8.53,"tr_pct":30.78},{"ym":"2021-10","nav":8.57,"tr_pct":33.0},{"ym":"2021-11","nav":8.65,"tr_pct":35.98},{"ym":"2021-12","nav":8.83,"tr_pct":40.53},{"ym":"2022-01","nav":8.21,"tr_pct":32.39},{"ym":"2022-02","nav":8.28,"tr_pct":35.14},{"ym":"2022-03","nav":8.23,"tr_pct":36.05},{"ym":"2022-04","nav":7.77,"tr_pct":30.1},{"ym":"2022-05","nav":7.47,"tr_pct":26.52},{"ym":"2022-06","nav":6.34,"tr_pct":8.74},{"ym":"2022-07","nav":6.18,"tr_pct":7.4},{"ym":"2022-08","nav":6.02,"tr_pct":5.9},{"ym":"2022-09","nav":5.37,"tr_pct":-4.35},{"ym":"2022-10","nav":5.22,"tr_pct":-5.78},{"ym":"2022-11","nav":5.59,"tr_pct":2.08},{"ym":"2022-12","nav":5.36,"tr_pct":-0.83},{"ym":"2023-01","nav":5.46,"tr_pct":2.26},{"ym":"2023-02","nav":5.55,"tr_pct":5.38},{"ym":"2023-03","nav":5.5,"tr_pct":5.72},{"ym":"2023-04","nav":5.32,"tr_pct":3.46},{"ym":"2023-05","nav":5.58,"tr_pct":9.92},{"ym":"2023-06","nav":5.46,"tr_pct":8.97},{"ym":"2023-07","nav":5.71,"tr_pct":15.38},{"ym":"2023-08","nav":5.63,"tr_pct":15.18},{"ym":"2023-09","nav":5.48,"tr_pct":13.51},{"ym":"2023-10","nav":5.22,"tr_pct":9.55},{"ym":"2023-11","nav":5.48,"tr_pct":16.48},{"ym":"2023-12","nav":5.66,"tr_pct":21.72},{"ym":"2024-01","nav":5.44,"tr_pct":18.55},{"ym":"2024-02","nav":5.51,"tr_pct":21.6},{"ym":"2024-03","nav":5.58,"tr_pct":24.77},{"ym":"2024-04","nav":5.45,"tr_pct":23.35},{"ym":"2024-05","nav":5.58,"tr_pct":27.83},{"ym":"2024-06","nav":5.64,"tr_pct":30.89},{"ym":"2024-07","nav":5.19,"tr_pct":21.91},{"ym":"2024-08","nav":5.07,"tr_pct":20.58},{"ym":"2024-09","nav":4.89,"tr_pct":17.96},{"ym":"2024-10","nav":4.73,"tr_pct":15.38},{"ym":"2024-11","nav":4.5,"tr_pct":11.16},{"ym":"2024-12","nav":4.45,"tr_pct":11.33},{"ym":"2025-01","nav":4.4,"tr_pct":11.54},{"ym":"2025-02","nav":4.41,"tr_pct":13.19},{"ym":"2025-03","nav":4.06,"tr_pct":5.49},{"ym":"2025-04","nav":3.73,"tr_pct":-1.83},{"ym":"2025-05","nav":3.71,"tr_pct":-1.12},{"ym":"2025-06","nav":3.54,"tr_pct":-4.48},{"ym":"2025-07","nav":3.51,"tr_pct":-4.12},{"ym":"2025-08","nav":3.42,"tr_pct":-5.22},{"ym":"2025-09","nav":3.45,"tr_pct":-3.22},{"ym":"2025-10","nav":3.7,"tr_pct":5.01},{"ym":"2025-11","nav":3.57,"tr_pct":2.67},{"ym":"2025-12","nav":3.7,"tr_pct":7.74},{"ym":"2026-01","nav":4.08,"tr_pct":20.31},{"ym":"2026-02","nav":4.35,"tr_pct":29.75},{"ym":"2026-03","nav":3.8,"tr_pct":14.91},{"ym":"2026-04","nav":4.33,"tr_pct":32.54},{"ym":"2026-05","nav":5.18,"tr_pct":60.65},{"ym":"2026-06","nav":5.44,"tr_pct":70.7}],"混合主動 S2 (80/20/20)":[{"ym":"2019-01","nav":10.15,"tr_pct":4.2},{"ym":"2019-02","nav":10.3,"tr_pct":7.0},{"ym":"2019-03","nav":10.33,"tr_pct":8.73},{"ym":"2019-04","nav":10.27,"tr_pct":9.49},{"ym":"2019-05","nav":9.54,"tr_pct":2.99},{"ym":"2019-06","nav":9.66,"tr_pct":5.56},{"ym":"2019-07","nav":9.55,"tr_pct":5.66},{"ym":"2019-08","nav":9.23,"tr_pct":3.44},{"ym":"2019-09","nav":9.32,"tr_pct":5.73},{"ym":"2019-10","nav":9.46,"tr_pct":8.73},{"ym":"2019-11","nav":9.38,"tr_pct":9.13},{"ym":"2019-12","nav":9.36,"tr_pct":10.27},{"ym":"2020-01","nav":8.82,"tr_pct":5.22},{"ym":"2020-02","nav":8.48,"tr_pct":2.48},{"ym":"2020-03","nav":7.11,"tr_pct":-12.97},{"ym":"2020-04","nav":7.62,"tr_pct":-5.59},{"ym":"2020-05","nav":7.62,"tr_pct":-4.42},{"ym":"2020-06","nav":7.66,"tr_pct":-2.71},{"ym":"2020-07","nav":7.7,"tr_pct":-0.96},{"ym":"2020-08","nav":7.42,"tr_pct":-3.33},{"ym":"2020-09","nav":7.29,"tr_pct":-3.8},{"ym":"2020-10","nav":7.21,"tr_pct":-3.68},{"ym":"2020-11","nav":7.59,"tr_pct":2.79},{"ym":"2020-12","nav":7.98,"tr_pct":9.39},{"ym":"2021-01","nav":7.69,"tr_pct":6.74},{"ym":"2021-02","nav":7.88,"tr_pct":10.81},{"ym":"2021-03","nav":8.03,"tr_pct":14.28},{"ym":"2021-04","nav":8.5,"tr_pct":22.53},{"ym":"2021-05","nav":8.03,"tr_pct":17.2},{"ym":"2021-06","nav":8.4,"tr_pct":24.23},{"ym":"2021-07","nav":8.15,"tr_pct":22.01},{"ym":"2021-08","nav":7.82,"tr_pct":18.46},{"ym":"2021-09","nav":7.49,"tr_pct":14.96},{"ym":"2021-10","nav":7.48,"tr_pct":16.3},{"ym":"2021-11","nav":7.52,"tr_pct":18.3},{"ym":"2021-12","nav":7.64,"tr_pct":21.76},{"ym":"2022-01","nav":7.11,"tr_pct":14.73},{"ym":"2022-02","nav":7.15,"tr_pct":16.81},{"ym":"2022-03","nav":7.07,"tr_pct":17.02},{"ym":"2022-04","nav":6.66,"tr_pct":11.68},{"ym":"2022-05","nav":6.38,"tr_pct":8.25},{"ym":"2022-06","nav":5.43,"tr_pct":-6.75},{"ym":"2022-07","nav":5.26,"tr_pct":-8.37},{"ym":"2022-08","nav":5.11,"tr_pct":-9.96},{"ym":"2022-09","nav":4.55,"tr_pct":-18.87},{"ym":"2022-10","nav":4.41,"tr_pct":-20.32},{"ym":"2022-11","nav":4.66,"tr_pct":-14.78},{"ym":"2022-12","nav":4.46,"tr_pct":-17.36},{"ym":"2023-01","nav":4.5,"tr_pct":-15.46},{"ym":"2023-02","nav":4.57,"tr_pct":-13.05},{"ym":"2023-03","nav":4.51,"tr_pct":-13.09},{"ym":"2023-04","nav":4.36,"tr_pct":-15.0},{"ym":"2023-05","nav":4.54,"tr_pct":-10.38},{"ym":"2023-06","nav":4.43,"tr_pct":-11.46},{"ym":"2023-07","nav":4.6,"tr_pct":-6.86},{"ym":"2023-08","nav":4.52,"tr_pct":-7.31},{"ym":"2023-09","nav":4.39,"tr_pct":-8.79},{"ym":"2023-10","nav":4.18,"tr_pct":-12.05},{"ym":"2023-11","nav":4.36,"tr_pct":-7.23},{"ym":"2023-12","nav":4.48,"tr_pct":-3.47},{"ym":"2024-01","nav":4.3,"tr_pct":-6.14},{"ym":"2024-02","nav":4.34,"tr_pct":-4.13},{"ym":"2024-03","nav":4.37,"tr_pct":-2.23},{"ym":"2024-04","nav":4.25,"tr_pct":-3.74},{"ym":"2024-05","nav":4.32,"tr_pct":-0.85},{"ym":"2024-06","nav":4.34,"tr_pct":0.9},{"ym":"2024-07","nav":3.98,"tr_pct":-6.21},{"ym":"2024-08","nav":3.88,"tr_pct":-7.55},{"ym":"2024-09","nav":3.72,"tr_pct":-10.15},{"ym":"2024-10","nav":3.59,"tr_pct":-12.3},{"ym":"2024-11","nav":3.41,"tr_pct":-15.6},{"ym":"2024-12","nav":3.36,"tr_pct":-15.73},{"ym":"2025-01","nav":3.32,"tr_pct":-15.78},{"ym":"2025-02","nav":3.32,"tr_pct":-14.78},{"ym":"2025-03","nav":3.04,"tr_pct":-20.84},{"ym":"2025-04","nav":2.77,"tr_pct":-26.95},{"ym":"2025-05","nav":2.74,"tr_pct":-26.86},{"ym":"2025-06","nav":2.62,"tr_pct":-29.28},{"ym":"2025-07","nav":2.59,"tr_pct":-29.23},{"ym":"2025-08","nav":2.52,"tr_pct":-30.07},{"ym":"2025-09","nav":2.53,"tr_pct":-29.05},{"ym":"2025-10","nav":2.69,"tr_pct":-23.67},{"ym":"2025-11","nav":2.58,"tr_pct":-25.6},{"ym":"2025-12","nav":2.66,"tr_pct":-22.48},{"ym":"2026-01","nav":2.89,"tr_pct":-14.62},{"ym":"2026-02","nav":3.06,"tr_pct":-8.44},{"ym":"2026-03","nav":2.67,"tr_pct":-19.06},{"ym":"2026-04","nav":2.99,"tr_pct":-8.2},{"ym":"2026-05","nav":3.51,"tr_pct":8.87},{"ym":"2026-06","nav":3.64,"tr_pct":14.38}],"Put OTM-8 (90/10/7/3)":[{"ym":"2019-01","nav":10.35,"tr_pct":5.09},{"ym":"2019-02","nav":10.64,"tr_pct":9.42},{"ym":"2019-03","nav":10.77,"tr_pct":12.13},{"ym":"2019-04","nav":11.07,"tr_pct":16.69},{"ym":"2019-05","nav":10.42,"tr_pct":11.31},{"ym":"2019-06","nav":10.64,"tr_pct":15.12},{"ym":"2019-07","nav":10.7,"tr_pct":17.2},{"ym":"2019-08","nav":10.55,"tr_pct":17.02},{"ym":"2019-09","nav":10.83,"tr_pct":21.64},{"ym":"2019-10","nav":11.08,"tr_pct":25.96},{"ym":"2019-11","nav":11.05,"tr_pct":27.21},{"ym":"2019-12","nav":11.09,"tr_pct":29.35},{"ym":"2020-01","nav":10.52,"tr_pct":24.28},{"ym":"2020-02","nav":10.14,"tr_pct":21.32},{"ym":"2020-03","nav":8.65,"tr_pct":4.23},{"ym":"2020-04","nav":9.55,"tr_pct":16.16},{"ym":"2020-05","nav":9.6,"tr_pct":17.4},{"ym":"2020-06","nav":10.1,"tr_pct":24.26},{"ym":"2020-07","nav":10.52,"tr_pct":31.04},{"ym":"2020-08","nav":10.39,"tr_pct":31.01},{"ym":"2020-09","nav":10.14,"tr_pct":29.51},{"ym":"2020-10","nav":10.25,"tr_pct":32.52},{"ym":"2020-11","nav":11.23,"tr_pct":47.05},{"ym":"2020-12","nav":12.61,"tr_pct":67.25},{"ym":"2021-01","nav":12.3,"tr_pct":65.15},{"ym":"2021-02","nav":12.93,"tr_pct":75.82},{"ym":"2021-03","nav":13.26,"tr_pct":82.6},{"ym":"2021-04","nav":14.85,"tr_pct":107.1},{"ym":"2021-05","nav":14.41,"tr_pct":103.48},{"ym":"2021-06","nav":15.8,"tr_pct":125.95},{"ym":"2021-07","nav":15.41,"tr_pct":123.22},{"ym":"2021-08","nav":15.12,"tr_pct":121.84},{"ym":"2021-09","nav":14.43,"tr_pct":114.39},{"ym":"2021-10","nav":15.15,"tr_pct":127.82},{"ym":"2021-11","nav":15.85,"tr_pct":141.44},{"ym":"2021-12","nav":16.31,"tr_pct":151.58},{"ym":"2022-01","nav":14.81,"tr_pct":131.39},{"ym":"2022-02","nav":15.11,"tr_pct":138.97},{"ym":"2022-03","nav":15.08,"tr_pct":141.59},{"ym":"2022-04","nav":14.16,"tr_pct":129.6},{"ym":"2022-05","nav":13.58,"tr_pct":123.1},{"ym":"2022-06","nav":11.98,"tr_pct":99.33},{"ym":"2022-07","nav":12.08,"tr_pct":103.48},{"ym":"2022-08","nav":12.22,"tr_pct":108.5},{"ym":"2022-09","nav":11.05,"tr_pct":90.81},{"ym":"2022-10","nav":10.52,"tr_pct":84.03},{"ym":"2022-11","nav":11.65,"tr_pct":106.31},{"ym":"2022-12","nav":11.07,"tr_pct":98.53},{"ym":"2023-01","nav":11.67,"tr_pct":111.96},{"ym":"2023-02","nav":11.88,"tr_pct":118.6},{"ym":"2023-03","nav":11.84,"tr_pct":120.49},{"ym":"2023-04","nav":11.37,"tr_pct":114.41},{"ym":"2023-05","nav":12.21,"tr_pct":133.27},{"ym":"2023-06","nav":12.16,"tr_pct":135.25},{"ym":"2023-07","nav":13.03,"tr_pct":155.28},{"ym":"2023-08","nav":13.04,"tr_pct":158.58},{"ym":"2023-09","nav":12.56,"tr_pct":152.27},{"ym":"2023-10","nav":11.97,"tr_pct":143.47},{"ym":"2023-11","nav":12.86,"tr_pct":164.91},{"ym":"2023-12","nav":13.18,"tr_pct":174.95},{"ym":"2024-01","nav":12.77,"tr_pct":169.77},{"ym":"2024-02","nav":13.03,"tr_pct":178.65},{"ym":"2024-03","nav":13.28,"tr_pct":187.57},{"ym":"2024-04","nav":12.98,"tr_pct":184.82},{"ym":"2024-05","nav":13.21,"tr_pct":193.52},{"ym":"2024-06","nav":13.69,"tr_pct":207.96},{"ym":"2024-07","nav":12.67,"tr_pct":188.65},{"ym":"2024-08","nav":12.38,"tr_pct":185.67},{"ym":"2024-09","nav":12.13,"tr_pct":183.25},{"ym":"2024-10","nav":11.8,"tr_pct":179.14},{"ym":"2024-11","nav":11.55,"tr_pct":176.61},{"ym":"2024-12","nav":11.68,"tr_pct":183.22},{"ym":"2025-01","nav":11.72,"tr_pct":187.81},{"ym":"2025-02","nav":11.36,"tr_pct":182.52},{"ym":"2025-03","nav":10.34,"tr_pct":160.54},{"ym":"2025-04","nav":9.46,"tr_pct":140.05},{"ym":"2025-05","nav":9.59,"tr_pct":144.96},{"ym":"2025-06","nav":9.7,"tr_pct":149.41},{"ym":"2025-07","nav":10.03,"tr_pct":159.47},{"ym":"2025-08","nav":10.06,"tr_pct":163.68},{"ym":"2025-09","nav":10.37,"tr_pct":175.06},{"ym":"2025-10","nav":11.59,"tr_pct":211.35},{"ym":"2025-11","nav":11.36,"tr_pct":209.03},{"ym":"2025-12","nav":12.27,"tr_pct":238.01},{"ym":"2026-01","nav":14.44,"tr_pct":302.85},{"ym":"2026-02","nav":15.81,"tr_pct":346.83},{"ym":"2026-03","nav":13.61,"tr_pct":289.57},{"ym":"2026-04","nav":17.03,"tr_pct":393.53},{"ym":"2026-05","nav":21.81,"tr_pct":539.88},{"ym":"2026-06","nav":23.87,"tr_pct":609.34}],"Put OTM-9 (90/10/7/3)":[{"ym":"2019-01","nav":10.35,"tr_pct":5.1},{"ym":"2019-02","nav":10.64,"tr_pct":9.42},{"ym":"2019-03","nav":10.77,"tr_pct":12.14},{"ym":"2019-04","nav":11.07,"tr_pct":16.7},{"ym":"2019-05","nav":10.42,"tr_pct":11.31},{"ym":"2019-06","nav":10.65,"tr_pct":15.12},{"ym":"2019-07","nav":10.7,"tr_pct":17.21},{"ym":"2019-08","nav":10.55,"tr_pct":17.04},{"ym":"2019-09","nav":10.83,"tr_pct":21.66},{"ym":"2019-10","nav":11.08,"tr_pct":25.98},{"ym":"2019-11","nav":11.05,"tr_pct":27.24},{"ym":"2019-12","nav":11.09,"tr_pct":29.38},{"ym":"2020-01","nav":10.53,"tr_pct":24.31},{"ym":"2020-02","nav":10.15,"tr_pct":21.35},{"ym":"2020-03","nav":8.65,"tr_pct":4.25},{"ym":"2020-04","nav":9.55,"tr_pct":16.19},{"ym":"2020-05","nav":9.6,"tr_pct":17.42},{"ym":"2020-06","nav":10.11,"tr_pct":24.29},{"ym":"2020-07","nav":10.52,"tr_pct":31.08},{"ym":"2020-08","nav":10.39,"tr_pct":31.05},{"ym":"2020-09","nav":10.14,"tr_pct":29.56},{"ym":"2020-10","nav":10.25,"tr_pct":32.57},{"ym":"2020-11","nav":11.23,"tr_pct":47.12},{"ym":"2020-12","nav":12.62,"tr_pct":67.32},{"ym":"2021-01","nav":12.3,"tr_pct":65.23},{"ym":"2021-02","nav":12.93,"tr_pct":75.91},{"ym":"2021-03","nav":13.26,"tr_pct":82.7},{"ym":"2021-04","nav":14.86,"tr_pct":107.22},{"ym":"2021-05","nav":14.41,"tr_pct":103.6},{"ym":"2021-06","nav":15.81,"tr_pct":126.1},{"ym":"2021-07","nav":15.42,"tr_pct":123.35},{"ym":"2021-08","nav":15.13,"tr_pct":121.97},{"ym":"2021-09","nav":14.44,"tr_pct":114.5},{"ym":"2021-10","nav":15.16,"tr_pct":127.95},{"ym":"2021-11","nav":15.86,"tr_pct":141.59},{"ym":"2021-12","nav":16.32,"tr_pct":151.74},{"ym":"2022-01","nav":14.82,"tr_pct":131.52},{"ym":"2022-02","nav":15.12,"tr_pct":139.12},{"ym":"2022-03","nav":15.09,"tr_pct":141.74},{"ym":"2022-04","nav":14.16,"tr_pct":129.74},{"ym":"2022-05","nav":13.59,"tr_pct":123.24},{"ym":"2022-06","nav":11.99,"tr_pct":99.44},{"ym":"2022-07","nav":12.09,"tr_pct":103.61},{"ym":"2022-08","nav":12.23,"tr_pct":108.63},{"ym":"2022-09","nav":11.05,"tr_pct":90.92},{"ym":"2022-10","nav":10.53,"tr_pct":84.14},{"ym":"2022-11","nav":11.65,"tr_pct":106.44},{"ym":"2022-12","nav":11.07,"tr_pct":98.65},{"ym":"2023-01","nav":11.68,"tr_pct":112.09},{"ym":"2023-02","nav":11.89,"tr_pct":118.74},{"ym":"2023-03","nav":11.84,"tr_pct":120.64},{"ym":"2023-04","nav":11.37,"tr_pct":114.56},{"ym":"2023-05","nav":12.22,"tr_pct":133.44},{"ym":"2023-06","nav":12.17,"tr_pct":135.42},{"ym":"2023-07","nav":13.04,"tr_pct":155.48},{"ym":"2023-08","nav":13.05,"tr_pct":158.76},{"ym":"2023-09","nav":12.57,"tr_pct":152.46},{"ym":"2023-10","nav":11.98,"tr_pct":143.64},{"ym":"2023-11","nav":12.87,"tr_pct":165.1},{"ym":"2023-12","nav":13.19,"tr_pct":175.15},{"ym":"2024-01","nav":12.78,"tr_pct":169.98},{"ym":"2024-02","nav":13.04,"tr_pct":178.87},{"ym":"2024-03","nav":13.29,"tr_pct":187.8},{"ym":"2024-04","nav":13.0,"tr_pct":185.06},{"ym":"2024-05","nav":13.23,"tr_pct":193.78},{"ym":"2024-06","nav":13.7,"tr_pct":208.24},{"ym":"2024-07","nav":12.68,"tr_pct":188.9},{"ym":"2024-08","nav":12.39,"tr_pct":185.9},{"ym":"2024-09","nav":12.14,"tr_pct":183.49},{"ym":"2024-10","nav":11.81,"tr_pct":179.38},{"ym":"2024-11","nav":11.56,"tr_pct":176.84},{"ym":"2024-12","nav":11.69,"tr_pct":183.46},{"ym":"2025-01","nav":11.73,"tr_pct":188.06},{"ym":"2025-02","nav":11.37,"tr_pct":182.77},{"ym":"2025-03","nav":10.35,"tr_pct":160.76},{"ym":"2025-04","nav":9.46,"tr_pct":140.24},{"ym":"2025-05","nav":9.59,"tr_pct":145.17},{"ym":"2025-06","nav":9.71,"tr_pct":149.63},{"ym":"2025-07","nav":10.04,"tr_pct":159.7},{"ym":"2025-08","nav":10.07,"tr_pct":163.92},{"ym":"2025-09","nav":10.38,"tr_pct":175.31},{"ym":"2025-10","nav":11.6,"tr_pct":211.65},{"ym":"2025-11","nav":11.37,"tr_pct":209.32},{"ym":"2025-12","nav":12.28,"tr_pct":238.33},{"ym":"2026-01","nav":14.45,"tr_pct":303.25},{"ym":"2026-02","nav":15.83,"tr_pct":347.27},{"ym":"2026-03","nav":13.63,"tr_pct":289.94},{"ym":"2026-04","nav":17.05,"tr_pct":394.02},{"ym":"2026-05","nav":21.83,"tr_pct":540.51},{"ym":"2026-06","nav":23.9,"tr_pct":610.05}],"Put OTM-10 (90/10/7/3)":[{"ym":"2019-01","nav":10.35,"tr_pct":5.1},{"ym":"2019-02","nav":10.64,"tr_pct":9.43},{"ym":"2019-03","nav":10.77,"tr_pct":12.15},{"ym":"2019-04","nav":11.07,"tr_pct":16.72},{"ym":"2019-05","nav":10.42,"tr_pct":11.31},{"ym":"2019-06","nav":10.65,"tr_pct":15.13},{"ym":"2019-07","nav":10.7,"tr_pct":17.22},{"ym":"2019-08","nav":10.55,"tr_pct":17.05},{"ym":"2019-09","nav":10.84,"tr_pct":21.68},{"ym":"2019-10","nav":11.08,"tr_pct":26.01},{"ym":"2019-11","nav":11.05,"tr_pct":27.27},{"ym":"2019-12","nav":11.1,"tr_pct":29.41},{"ym":"2020-01","nav":10.53,"tr_pct":24.32},{"ym":"2020-02","nav":10.15,"tr_pct":21.37},{"ym":"2020-03","nav":8.65,"tr_pct":4.26},{"ym":"2020-04","nav":9.56,"tr_pct":16.21},{"ym":"2020-05","nav":9.6,"tr_pct":17.45},{"ym":"2020-06","nav":10.11,"tr_pct":24.32},{"ym":"2020-07","nav":10.53,"tr_pct":31.12},{"ym":"2020-08","nav":10.39,"tr_pct":31.09},{"ym":"2020-09","nav":10.15,"tr_pct":29.6},{"ym":"2020-10","nav":10.25,"tr_pct":32.62},{"ym":"2020-11","nav":11.24,"tr_pct":47.17},{"ym":"2020-12","nav":12.62,"tr_pct":67.39},{"ym":"2021-01","nav":12.31,"tr_pct":65.3},{"ym":"2021-02","nav":12.94,"tr_pct":75.99},{"ym":"2021-03","nav":13.27,"tr_pct":82.78},{"ym":"2021-04","nav":14.86,"tr_pct":107.33},{"ym":"2021-05","nav":14.42,"tr_pct":103.71},{"ym":"2021-06","nav":15.82,"tr_pct":126.22},{"ym":"2021-07","nav":15.43,"tr_pct":123.46},{"ym":"2021-08","nav":15.14,"tr_pct":122.09},{"ym":"2021-09","nav":14.45,"tr_pct":114.61},{"ym":"2021-10","nav":15.16,"tr_pct":128.07},{"ym":"2021-11","nav":15.87,"tr_pct":141.71},{"ym":"2021-12","nav":16.33,"tr_pct":151.88},{"ym":"2022-01","nav":14.83,"tr_pct":131.64},{"ym":"2022-02","nav":15.13,"tr_pct":139.24},{"ym":"2022-03","nav":15.1,"tr_pct":141.87},{"ym":"2022-04","nav":14.17,"tr_pct":129.85},{"ym":"2022-05","nav":13.6,"tr_pct":123.35},{"ym":"2022-06","nav":12.0,"tr_pct":99.54},{"ym":"2022-07","nav":12.09,"tr_pct":103.71},{"ym":"2022-08","nav":12.24,"tr_pct":108.75},{"ym":"2022-09","nav":11.06,"tr_pct":91.02},{"ym":"2022-10","nav":10.53,"tr_pct":84.24},{"ym":"2022-11","nav":11.66,"tr_pct":106.56},{"ym":"2022-12","nav":11.08,"tr_pct":98.74},{"ym":"2023-01","nav":11.68,"tr_pct":112.2},{"ym":"2023-02","nav":11.9,"tr_pct":118.86},{"ym":"2023-03","nav":11.85,"tr_pct":120.76},{"ym":"2023-04","nav":11.38,"tr_pct":114.69},{"ym":"2023-05","nav":12.23,"tr_pct":133.59},{"ym":"2023-06","nav":12.18,"tr_pct":135.58},{"ym":"2023-07","nav":13.05,"tr_pct":155.65},{"ym":"2023-08","nav":13.05,"tr_pct":158.92},{"ym":"2023-09","nav":12.58,"tr_pct":152.62},{"ym":"2023-10","nav":11.98,"tr_pct":143.78},{"ym":"2023-11","nav":12.88,"tr_pct":165.26},{"ym":"2023-12","nav":13.2,"tr_pct":175.33},{"ym":"2024-01","nav":12.79,"tr_pct":170.16},{"ym":"2024-02","nav":13.05,"tr_pct":179.06},{"ym":"2024-03","nav":13.3,"tr_pct":188.01},{"ym":"2024-04","nav":13.0,"tr_pct":185.27},{"ym":"2024-05","nav":13.24,"tr_pct":194.0},{"ym":"2024-06","nav":13.71,"tr_pct":208.48},{"ym":"2024-07","nav":12.69,"tr_pct":189.11},{"ym":"2024-08","nav":12.4,"tr_pct":186.11},{"ym":"2024-09","nav":12.14,"tr_pct":183.7},{"ym":"2024-10","nav":11.82,"tr_pct":179.6},{"ym":"2024-11","nav":11.56,"tr_pct":177.04},{"ym":"2024-12","nav":11.69,"tr_pct":183.68},{"ym":"2025-01","nav":11.74,"tr_pct":188.28},{"ym":"2025-02","nav":11.38,"tr_pct":182.99},{"ym":"2025-03","nav":10.36,"tr_pct":160.96},{"ym":"2025-04","nav":9.47,"tr_pct":140.42},{"ym":"2025-05","nav":9.6,"tr_pct":145.35},{"ym":"2025-06","nav":9.72,"tr_pct":149.82},{"ym":"2025-07","nav":10.05,"tr_pct":159.91},{"ym":"2025-08","nav":10.08,"tr_pct":164.13},{"ym":"2025-09","nav":10.38,"tr_pct":175.55},{"ym":"2025-10","nav":11.61,"tr_pct":211.92},{"ym":"2025-11","nav":11.38,"tr_pct":209.58},{"ym":"2025-12","nav":12.29,"tr_pct":238.62},{"ym":"2026-01","nav":14.46,"tr_pct":303.6},{"ym":"2026-02","nav":15.84,"tr_pct":347.67},{"ym":"2026-03","nav":13.64,"tr_pct":290.28},{"ym":"2026-04","nav":17.06,"tr_pct":394.46},{"ym":"2026-05","nav":21.85,"tr_pct":541.09},{"ym":"2026-06","nav":23.92,"tr_pct":610.7}],"主動 S1 (90/10/10)":[{"ym":"2019-01","nav":10.27,"tr_pct":4.58},{"ym":"2019-02","nav":10.53,"tr_pct":8.52},{"ym":"2019-03","nav":10.61,"tr_pct":10.77},{"ym":"2019-04","nav":10.87,"tr_pct":14.89},{"ym":"2019-05","nav":10.21,"tr_pct":9.35},{"ym":"2019-06","nav":10.4,"tr_pct":12.77},{"ym":"2019-07","nav":10.44,"tr_pct":14.61},{"ym":"2019-08","nav":10.27,"tr_pct":14.18},{"ym":"2019-09","nav":10.51,"tr_pct":18.35},{"ym":"2019-10","nav":10.71,"tr_pct":22.06},{"ym":"2019-11","nav":10.65,"tr_pct":22.9},{"ym":"2019-12","nav":10.62,"tr_pct":24.13},{"ym":"2020-01","nav":10.05,"tr_pct":19.02},{"ym":"2020-02","nav":9.67,"tr_pct":15.97},{"ym":"2020-03","nav":8.15,"tr_pct":-1.01},{"ym":"2020-04","nav":8.88,"tr_pct":9.16},{"ym":"2020-05","nav":8.87,"tr_pct":10.42},{"ym":"2020-06","nav":9.19,"tr_pct":15.81},{"ym":"2020-07","nav":9.48,"tr_pct":21.01},{"ym":"2020-08","nav":9.34,"tr_pct":20.81},{"ym":"2020-09","nav":9.09,"tr_pct":19.01},{"ym":"2020-10","nav":9.17,"tr_pct":21.51},{"ym":"2020-11","nav":9.94,"tr_pct":33.45},{"ym":"2020-12","nav":11.07,"tr_pct":50.52},{"ym":"2021-01","nav":10.73,"tr_pct":47.73},{"ym":"2021-02","nav":11.2,"tr_pct":56.22},{"ym":"2021-03","nav":11.44,"tr_pct":61.45},{"ym":"2021-04","nav":12.71,"tr_pct":81.72},{"ym":"2021-05","nav":12.23,"tr_pct":77.0},{"ym":"2021-06","nav":13.35,"tr_pct":95.69},{"ym":"2021-07","nav":13.01,"tr_pct":93.11},{"ym":"2021-08","nav":12.69,"tr_pct":90.78},{"ym":"2021-09","nav":12.1,"tr_pct":84.16},{"ym":"2021-10","nav":12.64,"tr_pct":94.88},{"ym":"2021-11","nav":13.16,"tr_pct":105.42},{"ym":"2021-12","nav":13.47,"tr_pct":113.03},{"ym":"2022-01","nav":12.22,"tr_pct":95.61},{"ym":"2022-02","nav":12.45,"tr_pct":101.8},{"ym":"2022-03","nav":12.37,"tr_pct":103.15},{"ym":"2022-04","nav":11.59,"tr_pct":92.73},{"ym":"2022-05","nav":11.06,"tr_pct":86.25},{"ym":"2022-06","nav":9.74,"tr_pct":66.13},{"ym":"2022-07","nav":9.76,"tr_pct":68.51},{"ym":"2022-08","nav":9.83,"tr_pct":71.89},{"ym":"2022-09","nav":8.86,"tr_pct":56.79},{"ym":"2022-10","nav":8.42,"tr_pct":50.99},{"ym":"2022-11","nav":9.16,"tr_pct":66.33},{"ym":"2022-12","nav":8.7,"tr_pct":59.89},{"ym":"2023-01","nav":9.07,"tr_pct":68.8},{"ym":"2023-02","nav":9.22,"tr_pct":73.91},{"ym":"2023-03","nav":9.14,"tr_pct":74.58},{"ym":"2023-04","nav":8.77,"tr_pct":69.66},{"ym":"2023-05","nav":9.35,"tr_pct":83.14},{"ym":"2023-06","nav":9.27,"tr_pct":83.74},{"ym":"2023-07","nav":9.89,"tr_pct":98.58},{"ym":"2023-08","nav":9.88,"tr_pct":100.84},{"ym":"2023-09","nav":9.5,"tr_pct":95.7},{"ym":"2023-10","nav":9.04,"tr_pct":88.56},{"ym":"2023-11","nav":9.62,"tr_pct":103.19},{"ym":"2023-12","nav":9.83,"tr_pct":110.18},{"ym":"2024-01","nav":9.5,"tr_pct":105.62},{"ym":"2024-02","nav":9.63,"tr_pct":111.06},{"ym":"2024-03","nav":9.72,"tr_pct":115.88},{"ym":"2024-04","nav":9.46,"tr_pct":112.66},{"ym":"2024-05","nav":9.56,"tr_pct":117.78},{"ym":"2024-06","nav":9.81,"tr_pct":126.2},{"ym":"2024-07","nav":9.05,"tr_pct":111.14},{"ym":"2024-08","nav":8.81,"tr_pct":108.13},{"ym":"2024-09","nav":8.56,"tr_pct":104.81},{"ym":"2024-10","nav":8.29,"tr_pct":100.85},{"ym":"2024-11","nav":8.1,"tr_pct":98.72},{"ym":"2024-12","nav":8.15,"tr_pct":102.49},{"ym":"2025-01","nav":8.15,"tr_pct":105.05},{"ym":"2025-02","nav":7.89,"tr_pct":101.23},{"ym":"2025-03","nav":7.17,"tr_pct":85.0},{"ym":"2025-04","nav":6.44,"tr_pct":68.24},{"ym":"2025-05","nav":6.43,"tr_pct":70.15},{"ym":"2025-06","nav":6.44,"tr_pct":72.7},{"ym":"2025-07","nav":6.58,"tr_pct":78.58},{"ym":"2025-08","nav":6.59,"tr_pct":81.08},{"ym":"2025-09","nav":6.72,"tr_pct":87.18},{"ym":"2025-10","nav":7.45,"tr_pct":109.97},{"ym":"2025-11","nav":7.28,"tr_pct":107.75},{"ym":"2025-12","nav":7.81,"tr_pct":125.67},{"ym":"2026-01","nav":9.06,"tr_pct":165.28},{"ym":"2026-02","nav":9.86,"tr_pct":192.15},{"ym":"2026-03","nav":8.44,"tr_pct":153.44},{"ym":"2026-04","nav":10.34,"tr_pct":214.24},{"ym":"2026-05","nav":12.98,"tr_pct":299.54},{"ym":"2026-06","nav":14.07,"tr_pct":338.68}],"主動 S3 (85/15/15)":[{"ym":"2019-01","nav":10.18,"tr_pct":3.92},{"ym":"2019-02","nav":10.39,"tr_pct":7.4},{"ym":"2019-03","nav":10.43,"tr_pct":9.12},{"ym":"2019-04","nav":10.64,"tr_pct":12.77},{"ym":"2019-05","nav":9.98,"tr_pct":7.08},{"ym":"2019-06","nav":10.12,"tr_pct":9.95},{"ym":"2019-07","nav":10.12,"tr_pct":11.42},{"ym":"2019-08","nav":9.92,"tr_pct":10.53},{"ym":"2019-09","nav":10.1,"tr_pct":14.01},{"ym":"2019-10","nav":10.25,"tr_pct":17.14},{"ym":"2019-11","nav":10.16,"tr_pct":17.6},{"ym":"2019-12","nav":10.09,"tr_pct":18.27},{"ym":"2020-01","nav":9.53,"tr_pct":13.13},{"ym":"2020-02","nav":9.16,"tr_pct":10.06},{"ym":"2020-03","nav":7.68,"tr_pct":-6.52},{"ym":"2020-04","nav":8.25,"tr_pct":1.68},{"ym":"2020-05","nav":8.25,"tr_pct":2.96},{"ym":"2020-06","nav":8.5,"tr_pct":7.41},{"ym":"2020-07","nav":8.72,"tr_pct":11.65},{"ym":"2020-08","nav":8.58,"tr_pct":11.24},{"ym":"2020-09","nav":8.33,"tr_pct":9.28},{"ym":"2020-10","nav":8.36,"tr_pct":11.17},{"ym":"2020-11","nav":8.99,"tr_pct":20.93},{"ym":"2020-12","nav":9.9,"tr_pct":34.95},{"ym":"2021-01","nav":9.54,"tr_pct":31.66},{"ym":"2021-02","nav":9.89,"tr_pct":38.28},{"ym":"2021-03","nav":10.05,"tr_pct":42.19},{"ym":"2021-04","nav":11.03,"tr_pct":58.13},{"ym":"2021-05","nav":10.53,"tr_pct":52.89},{"ym":"2021-06","nav":11.4,"tr_pct":67.56},{"ym":"2021-07","nav":11.09,"tr_pct":65.03},{"ym":"2021-08","nav":10.75,"tr_pct":62.04},{"ym":"2021-09","nav":10.25,"tr_pct":56.37},{"ym":"2021-10","nav":10.62,"tr_pct":64.21},{"ym":"2021-11","nav":10.99,"tr_pct":71.96},{"ym":"2021-12","nav":11.2,"tr_pct":77.5},{"ym":"2022-01","nav":10.17,"tr_pct":63.29},{"ym":"2022-02","nav":10.34,"tr_pct":68.0},{"ym":"2022-03","nav":10.22,"tr_pct":68.25},{"ym":"2022-04","nav":9.56,"tr_pct":59.35},{"ym":"2022-05","nav":9.1,"tr_pct":53.61},{"ym":"2022-06","nav":8.02,"tr_pct":37.1},{"ym":"2022-07","nav":7.97,"tr_pct":37.97},{"ym":"2022-08","nav":7.98,"tr_pct":39.9},{"ym":"2022-09","nav":7.17,"tr_pct":27.3},{"ym":"2022-10","nav":6.8,"tr_pct":22.23},{"ym":"2022-11","nav":7.29,"tr_pct":32.76},{"ym":"2022-12","nav":6.92,"tr_pct":27.47},{"ym":"2023-01","nav":7.14,"tr_pct":33.31},{"ym":"2023-02","nav":7.25,"tr_pct":37.09},{"ym":"2023-03","nav":7.16,"tr_pct":37.1},{"ym":"2023-04","nav":6.87,"tr_pct":33.21},{"ym":"2023-05","nav":7.26,"tr_pct":42.46},{"ym":"2023-06","nav":7.16,"tr_pct":42.27},{"ym":"2023-07","nav":7.58,"tr_pct":52.53},{"ym":"2023-08","nav":7.54,"tr_pct":53.75},{"ym":"2023-09","nav":7.25,"tr_pct":49.64},{"ym":"2023-10","nav":6.88,"tr_pct":43.81},{"ym":"2023-11","nav":7.26,"tr_pct":53.58},{"ym":"2023-12","nav":7.38,"tr_pct":58.27},{"ym":"2024-01","nav":7.11,"tr_pct":54.3},{"ym":"2024-02","nav":7.17,"tr_pct":57.67},{"ym":"2024-03","nav":7.21,"tr_pct":60.53},{"ym":"2024-04","nav":6.99,"tr_pct":57.55},{"ym":"2024-05","nav":7.04,"tr_pct":60.6},{"ym":"2024-06","nav":7.16,"tr_pct":65.41},{"ym":"2024-07","nav":6.58,"tr_pct":53.92},{"ym":"2024-08","nav":6.38,"tr_pct":51.14},{"ym":"2024-09","nav":6.14,"tr_pct":47.31},{"ym":"2024-10","nav":5.93,"tr_pct":44.06},{"ym":"2024-11","nav":5.76,"tr_pct":41.86},{"ym":"2024-12","nav":5.77,"tr_pct":43.77},{"ym":"2025-01","nav":5.75,"tr_pct":45.1},{"ym":"2025-02","nav":5.57,"tr_pct":42.46},{"ym":"2025-03","nav":5.05,"tr_pct":30.72},{"ym":"2025-04","nav":4.5,"tr_pct":18.05},{"ym":"2025-05","nav":4.46,"tr_pct":18.42},{"ym":"2025-06","nav":4.46,"tr_pct":19.82},{"ym":"2025-07","nav":4.53,"tr_pct":23.23},{"ym":"2025-08","nav":4.51,"tr_pct":24.41},{"ym":"2025-09","nav":4.58,"tr_pct":27.85},{"ym":"2025-10","nav":5.02,"tr_pct":41.86},{"ym":"2025-11","nav":4.88,"tr_pct":39.64},{"ym":"2025-12","nav":5.18,"tr_pct":50.16},{"ym":"2026-01","nav":5.91,"tr_pct":73.61},{"ym":"2026-02","nav":6.39,"tr_pct":90.08},{"ym":"2026-03","nav":5.48,"tr_pct":65.03},{"ym":"2026-04","nav":6.57,"tr_pct":100.26},{"ym":"2026-05","nav":8.05,"tr_pct":148.48},{"ym":"2026-06","nav":8.62,"tr_pct":169.39}],"主動 S2 (80/20/20)":[{"ym":"2019-01","nav":10.11,"tr_pct":3.35},{"ym":"2019-02","nav":10.29,"tr_pct":6.54},{"ym":"2019-03","nav":10.29,"tr_pct":7.88},{"ym":"2019-04","nav":10.47,"tr_pct":11.11},{"ym":"2019-05","nav":9.8,"tr_pct":5.33},{"ym":"2019-06","nav":9.9,"tr_pct":7.83},{"ym":"2019-07","nav":9.89,"tr_pct":9.02},{"ym":"2019-08","nav":9.66,"tr_pct":7.84},{"ym":"2019-09","nav":9.8,"tr_pct":10.82},{"ym":"2019-10","nav":9.92,"tr_pct":13.55},{"ym":"2019-11","nav":9.81,"tr_pct":13.72},{"ym":"2019-12","nav":9.7,"tr_pct":13.89},{"ym":"2020-01","nav":9.15,"tr_pct":8.77},{"ym":"2020-02","nav":8.77,"tr_pct":5.64},{"ym":"2020-03","nav":7.34,"tr_pct":-10.53},{"ym":"2020-04","nav":7.82,"tr_pct":-3.49},{"ym":"2020-05","nav":7.81,"tr_pct":-2.34},{"ym":"2020-06","nav":7.99,"tr_pct":1.14},{"ym":"2020-07","nav":8.15,"tr_pct":4.51},{"ym":"2020-08","nav":8.01,"tr_pct":3.95},{"ym":"2020-09","nav":7.75,"tr_pct":1.86},{"ym":"2020-10","nav":7.76,"tr_pct":3.28},{"ym":"2020-11","nav":8.26,"tr_pct":11.31},{"ym":"2020-12","nav":9.0,"tr_pct":22.94},{"ym":"2021-01","nav":8.65,"tr_pct":19.6},{"ym":"2021-02","nav":8.91,"tr_pct":24.8},{"ym":"2021-03","nav":9.01,"tr_pct":27.75},{"ym":"2021-04","nav":9.8,"tr_pct":40.68},{"ym":"2021-05","nav":9.28,"tr_pct":34.94},{"ym":"2021-06","nav":9.97,"tr_pct":46.79},{"ym":"2021-07","nav":9.68,"tr_pct":44.29},{"ym":"2021-08","nav":9.35,"tr_pct":41.12},{"ym":"2021-09","nav":8.9,"tr_pct":36.07},{"ym":"2021-10","nav":9.16,"tr_pct":41.89},{"ym":"2021-11","nav":9.41,"tr_pct":47.62},{"ym":"2021-12","nav":9.56,"tr_pct":51.76},{"ym":"2022-01","nav":8.7,"tr_pct":39.84},{"ym":"2022-02","nav":8.81,"tr_pct":43.43},{"ym":"2022-03","nav":8.67,"tr_pct":42.99},{"ym":"2022-04","nav":8.1,"tr_pct":35.23},{"ym":"2022-05","nav":7.69,"tr_pct":30.01},{"ym":"2022-06","nav":6.78,"tr_pct":16.04},{"ym":"2022-07","nav":6.69,"tr_pct":16.06},{"ym":"2022-08","nav":6.67,"tr_pct":17.07},{"ym":"2022-09","nav":5.97,"tr_pct":6.24},{"ym":"2022-10","nav":5.66,"tr_pct":1.85},{"ym":"2022-11","nav":5.99,"tr_pct":9.19},{"ym":"2022-12","nav":5.67,"tr_pct":4.72},{"ym":"2023-01","nav":5.81,"tr_pct":8.57},{"ym":"2023-02","nav":5.88,"tr_pct":11.43},{"ym":"2023-03","nav":5.79,"tr_pct":11.06},{"ym":"2023-04","nav":5.56,"tr_pct":7.89},{"ym":"2023-05","nav":5.82,"tr_pct":14.46},{"ym":"2023-06","nav":5.72,"tr_pct":13.88},{"ym":"2023-07","nav":6.01,"tr_pct":21.2},{"ym":"2023-08","nav":5.96,"tr_pct":21.74},{"ym":"2023-09","nav":5.72,"tr_pct":18.38},{"ym":"2023-10","nav":5.43,"tr_pct":13.7},{"ym":"2023-11","nav":5.68,"tr_pct":20.43},{"ym":"2023-12","nav":5.76,"tr_pct":23.68},{"ym":"2024-01","nav":5.54,"tr_pct":20.37},{"ym":"2024-02","nav":5.56,"tr_pct":22.51},{"ym":"2024-03","nav":5.56,"tr_pct":24.03},{"ym":"2024-04","nav":5.37,"tr_pct":21.28},{"ym":"2024-05","nav":5.38,"tr_pct":23.0},{"ym":"2024-06","nav":5.43,"tr_pct":25.85},{"ym":"2024-07","nav":4.98,"tr_pct":16.89},{"ym":"2024-08","nav":4.82,"tr_pct":14.43},{"ym":"2024-09","nav":4.61,"tr_pct":10.82},{"ym":"2024-10","nav":4.44,"tr_pct":8.16},{"ym":"2024-11","nav":4.31,"tr_pct":6.25},{"ym":"2024-12","nav":4.3,"tr_pct":7.29},{"ym":"2025-01","nav":4.27,"tr_pct":7.96},{"ym":"2025-02","nav":4.14,"tr_pct":5.9},{"ym":"2025-03","nav":3.74,"tr_pct":-3.07},{"ym":"2025-04","nav":3.31,"tr_pct":-13.03},{"ym":"2025-05","nav":3.26,"tr_pct":-13.26},{"ym":"2025-06","nav":3.25,"tr_pct":-12.4},{"ym":"2025-07","nav":3.29,"tr_pct":-10.31},{"ym":"2025-08","nav":3.27,"tr_pct":-9.59},{"ym":"2025-09","nav":3.3,"tr_pct":-7.72},{"ym":"2025-10","nav":3.58,"tr_pct":1.4},{"ym":"2025-11","nav":3.47,"tr_pct":-0.54},{"ym":"2025-12","nav":3.65,"tr_pct":6.05},{"ym":"2026-01","nav":4.1,"tr_pct":20.69},{"ym":"2026-02","nav":4.41,"tr_pct":31.29},{"ym":"2026-03","nav":3.78,"tr_pct":13.92},{"ym":"2026-04","nav":4.44,"tr_pct":35.54},{"ym":"2026-05","nav":5.31,"tr_pct":64.35},{"ym":"2026-06","nav":5.62,"tr_pct":75.99}],"台股加權基準 (TAIEX)":[{"ym":"2019-01","nav":10.27,"tr_pct":2.68},{"ym":"2019-02","nav":10.71,"tr_pct":7.14},{"ym":"2019-03","nav":10.98,"tr_pct":9.82},{"ym":"2019-04","nav":11.34,"tr_pct":13.39},{"ym":"2019-05","nav":10.8,"tr_pct":8.04},{"ym":"2019-06","nav":11.07,"tr_pct":10.71},{"ym":"2019-07","nav":11.16,"tr_pct":11.61},{"ym":"2019-08","nav":10.98,"tr_pct":9.82},{"ym":"2019-09","nav":11.16,"tr_pct":11.61},{"ym":"2019-10","nav":11.7,"tr_pct":16.96},{"ym":"2019-11","nav":11.87,"tr_pct":18.75},{"ym":"2019-12","nav":12.41,"tr_pct":24.11},{"ym":"2020-01","nav":11.87,"tr_pct":18.75},{"ym":"2020-02","nav":11.61,"tr_pct":16.07},{"ym":"2020-03","nav":10.0,"tr_pct":0.0},{"ym":"2020-04","nav":11.34,"tr_pct":13.39},{"ym":"2020-05","nav":11.25,"tr_pct":12.5},{"ym":"2020-06","nav":11.96,"tr_pct":19.64},{"ym":"2020-07","nav":13.04,"tr_pct":30.36},{"ym":"2020-08","nav":12.95,"tr_pct":29.46},{"ym":"2020-09","nav":12.95,"tr_pct":29.46},{"ym":"2020-10","nav":12.95,"tr_pct":29.46},{"ym":"2020-11","nav":14.2,"tr_pct":41.96},{"ym":"2020-12","nav":15.18,"tr_pct":51.79},{"ym":"2021-01","nav":15.62,"tr_pct":56.25},{"ym":"2021-02","nav":16.43,"tr_pct":64.29},{"ym":"2021-03","nav":16.96,"tr_pct":69.64},{"ym":"2021-04","nav":18.12,"tr_pct":81.25},{"ym":"2021-05","nav":17.59,"tr_pct":75.89},{"ym":"2021-06","nav":18.3,"tr_pct":83.04},{"ym":"2021-07","nav":17.77,"tr_pct":77.68},{"ym":"2021-08","nav":18.04,"tr_pct":80.36},{"ym":"2021-09","nav":17.5,"tr_pct":75.0},{"ym":"2021-10","nav":17.5,"tr_pct":75.0},{"ym":"2021-11","nav":17.95,"tr_pct":79.46},{"ym":"2021-12","nav":18.75,"tr_pct":87.5},{"ym":"2022-01","nav":18.21,"tr_pct":82.14},{"ym":"2022-02","nav":18.21,"tr_pct":82.14},{"ym":"2022-03","nav":18.21,"tr_pct":82.14},{"ym":"2022-04","nav":17.14,"tr_pct":71.43},{"ym":"2022-05","nav":17.32,"tr_pct":73.21},{"ym":"2022-06","nav":15.27,"tr_pct":52.68},{"ym":"2022-07","nav":15.45,"tr_pct":54.46},{"ym":"2022-08","nav":15.54,"tr_pct":55.36},{"ym":"2022-09","nav":13.84,"tr_pct":38.39},{"ym":"2022-10","nav":13.39,"tr_pct":33.93},{"ym":"2022-11","nav":15.36,"tr_pct":53.57},{"ym":"2022-12","nav":14.55,"tr_pct":45.54},{"ym":"2023-01","nav":15.71,"tr_pct":57.14},{"ym":"2023-02","nav":15.98,"tr_pct":59.82},{"ym":"2023-03","nav":16.34,"tr_pct":63.39},{"ym":"2023-04","nav":16.07,"tr_pct":60.71},{"ym":"2023-05","nav":17.05,"tr_pct":70.54},{"ym":"2023-06","nav":17.41,"tr_pct":74.11},{"ym":"2023-07","nav":17.68,"tr_pct":76.79},{"ym":"2023-08","nav":17.14,"tr_pct":71.43},{"ym":"2023-09","nav":16.87,"tr_pct":68.75},{"ym":"2023-10","nav":16.52,"tr_pct":65.18},{"ym":"2023-11","nav":17.95,"tr_pct":79.46},{"ym":"2023-12","nav":18.48,"tr_pct":84.82},{"ym":"2024-01","nav":18.48,"tr_pct":84.82},{"ym":"2024-02","nav":19.55,"tr_pct":95.54},{"ym":"2024-03","nav":20.89,"tr_pct":108.93},{"ym":"2024-04","nav":21.07,"tr_pct":110.71},{"ym":"2024-05","nav":21.88,"tr_pct":118.75},{"ym":"2024-06","nav":23.75,"tr_pct":137.5},{"ym":"2024-07","nav":22.86,"tr_pct":128.57},{"ym":"2024-08","nav":22.95,"tr_pct":129.46},{"ym":"2024-09","nav":22.95,"tr_pct":129.46},{"ym":"2024-10","nav":23.57,"tr_pct":135.71},{"ym":"2024-11","nav":22.95,"tr_pct":129.46},{"ym":"2024-12","nav":23.75,"tr_pct":137.5},{"ym":"2025-01","nav":24.29,"tr_pct":142.86},{"ym":"2025-02","nav":23.75,"tr_pct":137.5},{"ym":"2025-03","nav":21.34,"tr_pct":113.39},{"ym":"2025-04","nav":20.89,"tr_pct":108.93},{"ym":"2025-05","nav":22.05,"tr_pct":120.54},{"ym":"2025-06","nav":22.95,"tr_pct":129.46},{"ym":"2025-07","nav":24.29,"tr_pct":142.86},{"ym":"2025-08","nav":25.0,"tr_pct":150.0},{"ym":"2025-09","nav":26.61,"tr_pct":166.07},{"ym":"2025-10","nav":29.11,"tr_pct":191.07},{"ym":"2025-11","nav":28.48,"tr_pct":184.82},{"ym":"2025-12","nav":29.91,"tr_pct":199.11},{"ym":"2026-01","nav":33.04,"tr_pct":230.36},{"ym":"2026-02","nav":36.52,"tr_pct":265.18},{"ym":"2026-03","nav":32.68,"tr_pct":226.79},{"ym":"2026-04","nav":40.09,"tr_pct":300.89},{"ym":"2026-05","nav":46.07,"tr_pct":360.71},{"ym":"2026-06","nav":47.5,"tr_pct":375.0}],"台灣50指數 (TW50)":[{"ym":"2019-01","nav":10.2,"tr_pct":1.95},{"ym":"2019-02","nav":10.69,"tr_pct":6.87},{"ym":"2019-03","nav":10.92,"tr_pct":9.21},{"ym":"2019-04","nav":11.38,"tr_pct":13.76},{"ym":"2019-05","nav":10.77,"tr_pct":7.7},{"ym":"2019-06","nav":11.15,"tr_pct":11.46},{"ym":"2019-07","nav":11.54,"tr_pct":15.4},{"ym":"2019-08","nav":11.42,"tr_pct":14.2},{"ym":"2019-09","nav":11.77,"tr_pct":17.68},{"ym":"2019-10","nav":12.5,"tr_pct":25.05},{"ym":"2019-11","nav":12.74,"tr_pct":27.35},{"ym":"2019-12","nav":13.46,"tr_pct":34.6},{"ym":"2020-01","nav":12.9,"tr_pct":29.03},{"ym":"2020-02","nav":12.71,"tr_pct":27.06},{"ym":"2020-03","nav":10.99,"tr_pct":9.86},{"ym":"2020-04","nav":12.29,"tr_pct":22.85},{"ym":"2020-05","nav":12.05,"tr_pct":20.47},{"ym":"2020-06","nav":12.92,"tr_pct":29.23},{"ym":"2020-07","nav":15.04,"tr_pct":50.36},{"ym":"2020-08","nav":14.78,"tr_pct":47.84},{"ym":"2020-09","nav":14.94,"tr_pct":49.35},{"ym":"2020-10","nav":14.93,"tr_pct":49.27},{"ym":"2020-11","nav":16.36,"tr_pct":63.59},{"ym":"2020-12","nav":17.8,"tr_pct":78.02},{"ym":"2021-01","nav":18.99,"tr_pct":89.86},{"ym":"2021-02","nav":19.69,"tr_pct":96.91},{"ym":"2021-03","nav":19.99,"tr_pct":99.86},{"ym":"2021-04","nav":20.91,"tr_pct":109.07},{"ym":"2021-05","nav":20.47,"tr_pct":104.73},{"ym":"2021-06","nav":20.71,"tr_pct":107.12},{"ym":"2021-07","nav":20.32,"tr_pct":103.18},{"ym":"2021-08","nav":21.16,"tr_pct":111.57},{"ym":"2021-09","nav":20.38,"tr_pct":103.78},{"ym":"2021-10","nav":20.36,"tr_pct":103.6},{"ym":"2021-11","nav":20.71,"tr_pct":107.15},{"ym":"2021-12","nav":21.79,"tr_pct":117.92},{"ym":"2022-01","nav":21.58,"tr_pct":115.76},{"ym":"2022-02","nav":21.17,"tr_pct":111.66},{"ym":"2022-03","nav":21.18,"tr_pct":111.79},{"ym":"2022-04","nav":19.69,"tr_pct":96.9},{"ym":"2022-05","nav":20.05,"tr_pct":100.46},{"ym":"2022-06","nav":17.66,"tr_pct":76.59},{"ym":"2022-07","nav":18.41,"tr_pct":84.07},{"ym":"2022-08","nav":18.36,"tr_pct":83.6},{"ym":"2022-09","nav":16.08,"tr_pct":60.79},{"ym":"2022-10","nav":15.46,"tr_pct":54.63},{"ym":"2022-11","nav":18.22,"tr_pct":82.24},{"ym":"2022-12","nav":17.11,"tr_pct":71.08},{"ym":"2023-01","nav":18.88,"tr_pct":88.83},{"ym":"2023-02","nav":18.84,"tr_pct":88.45},{"ym":"2023-03","nav":19.42,"tr_pct":94.22},{"ym":"2023-04","nav":18.76,"tr_pct":87.59},{"ym":"2023-05","nav":20.13,"tr_pct":101.26},{"ym":"2023-06","nav":20.69,"tr_pct":106.88},{"ym":"2023-07","nav":20.89,"tr_pct":108.87},{"ym":"2023-08","nav":20.34,"tr_pct":103.41},{"ym":"2023-09","nav":19.89,"tr_pct":98.92},{"ym":"2023-10","nav":19.71,"tr_pct":97.08},{"ym":"2023-11","nav":21.43,"tr_pct":114.34},{"ym":"2023-12","nav":22.13,"tr_pct":121.29},{"ym":"2024-01","nav":22.38,"tr_pct":123.76},{"ym":"2024-02","nav":23.92,"tr_pct":139.16},{"ym":"2024-03","nav":26.45,"tr_pct":164.54},{"ym":"2024-04","nav":26.31,"tr_pct":163.15},{"ym":"2024-05","nav":27.52,"tr_pct":175.16},{"ym":"2024-06","nav":31.07,"tr_pct":210.71},{"ym":"2024-07","nav":30.22,"tr_pct":202.24},{"ym":"2024-08","nav":30.34,"tr_pct":203.43},{"ym":"2024-09","nav":30.52,"tr_pct":205.21},{"ym":"2024-10","nav":32.19,"tr_pct":221.85},{"ym":"2024-11","nav":31.19,"tr_pct":211.92},{"ym":"2024-12","nav":32.96,"tr_pct":229.62},{"ym":"2025-01","nav":34.1,"tr_pct":241.04},{"ym":"2025-02","nav":32.52,"tr_pct":225.25},{"ym":"2025-03","nav":29.14,"tr_pct":191.44},{"ym":"2025-04","nav":28.79,"tr_pct":187.91},{"ym":"2025-05","nav":30.44,"tr_pct":204.41},{"ym":"2025-06","nav":32.65,"tr_pct":226.46},{"ym":"2025-07","nav":35.39,"tr_pct":253.92},{"ym":"2025-08","nav":35.89,"tr_pct":258.9},{"ym":"2025-09","nav":39.39,"tr_pct":293.92},{"ym":"2025-10","nav":44.04,"tr_pct":340.44},{"ym":"2025-11","nav":42.55,"tr_pct":325.45},{"ym":"2025-12","nav":45.32,"tr_pct":353.15},{"ym":"2026-01","nav":50.43,"tr_pct":404.26},{"ym":"2026-02","nav":56.48,"tr_pct":464.8},{"ym":"2026-03","nav":50.16,"tr_pct":401.58},{"ym":"2026-04","nav":62.54,"tr_pct":525.39},{"ym":"2026-05","nav":72.3,"tr_pct":623.0},{"ym":"2026-06","nav":74.55,"tr_pct":645.55}],"台灣動能領航主動指數":[{"ym":"2019-01","nav":10.57,"tr_pct":5.67},{"ym":"2019-02","nav":11.02,"tr_pct":10.23},{"ym":"2019-03","nav":11.33,"tr_pct":13.28},{"ym":"2019-04","nav":11.83,"tr_pct":18.28},{"ym":"2019-05","nav":11.3,"tr_pct":12.95},{"ym":"2019-06","nav":11.72,"tr_pct":17.19},{"ym":"2019-07","nav":11.96,"tr_pct":19.63},{"ym":"2019-08","nav":11.99,"tr_pct":19.87},{"ym":"2019-09","nav":12.52,"tr_pct":25.18},{"ym":"2019-10","nav":12.98,"tr_pct":29.82},{"ym":"2019-11","nav":13.13,"tr_pct":31.35},{"ym":"2019-12","nav":13.38,"tr_pct":33.76},{"ym":"2020-01","nav":12.87,"tr_pct":28.67},{"ym":"2020-02","nav":12.58,"tr_pct":25.78},{"ym":"2020-03","nav":10.8,"tr_pct":7.97},{"ym":"2020-04","nav":12.11,"tr_pct":21.08},{"ym":"2020-05","nav":12.26,"tr_pct":22.6},{"ym":"2020-06","nav":13.05,"tr_pct":30.48},{"ym":"2020-07","nav":13.79,"tr_pct":37.94},{"ym":"2020-08","nav":13.82,"tr_pct":38.2},{"ym":"2020-09","nav":13.68,"tr_pct":36.82},{"ym":"2020-10","nav":14.06,"tr_pct":40.6},{"ym":"2020-11","nav":15.73,"tr_pct":57.29},{"ym":"2020-12","nav":18.11,"tr_pct":81.13},{"ym":"2021-01","nav":17.88,"tr_pct":78.79},{"ym":"2021-02","nav":19.15,"tr_pct":91.48},{"ym":"2021-03","nav":19.97,"tr_pct":99.72},{"ym":"2021-04","nav":22.92,"tr_pct":129.22},{"ym":"2021-05","nav":22.68,"tr_pct":126.8},{"ym":"2021-06","nav":25.45,"tr_pct":154.53},{"ym":"2021-07","nav":25.22,"tr_pct":152.16},{"ym":"2021-08","nav":25.11,"tr_pct":151.07},{"ym":"2021-09","nav":24.27,"tr_pct":142.75},{"ym":"2021-10","nav":26.05,"tr_pct":160.53},{"ym":"2021-11","nav":27.82,"tr_pct":178.2},{"ym":"2021-12","nav":29.08,"tr_pct":190.84},{"ym":"2022-01","nav":26.62,"tr_pct":166.19},{"ym":"2022-02","nav":27.63,"tr_pct":176.3},{"ym":"2022-03","nav":28.07,"tr_pct":180.67},{"ym":"2022-04","nav":26.71,"tr_pct":167.05},{"ym":"2022-05","nav":25.95,"tr_pct":159.47},{"ym":"2022-06","nav":23.14,"tr_pct":131.42},{"ym":"2022-07","nav":23.76,"tr_pct":137.63},{"ym":"2022-08","nav":24.49,"tr_pct":144.91},{"ym":"2022-09","nav":22.46,"tr_pct":124.61},{"ym":"2022-10","nav":21.69,"tr_pct":116.95},{"ym":"2022-11","nav":24.53,"tr_pct":145.29},{"ym":"2022-12","nav":23.63,"tr_pct":136.32},{"ym":"2023-01","nav":25.38,"tr_pct":153.83},{"ym":"2023-02","nav":26.25,"tr_pct":162.52},{"ym":"2023-03","nav":26.53,"tr_pct":165.33},{"ym":"2023-04","nav":25.79,"tr_pct":157.94},{"ym":"2023-05","nav":28.29,"tr_pct":182.93},{"ym":"2023-06","nav":28.6,"tr_pct":186.02},{"ym":"2023-07","nav":31.36,"tr_pct":213.64},{"ym":"2023-08","nav":31.95,"tr_pct":219.46},{"ym":"2023-09","nav":31.18,"tr_pct":211.78},{"ym":"2023-10","nav":30.08,"tr_pct":200.78},{"ym":"2023-11","nav":32.95,"tr_pct":229.46},{"ym":"2023-12","nav":34.32,"tr_pct":243.18},{"ym":"2024-01","nav":33.68,"tr_pct":236.85},{"ym":"2024-02","nav":34.85,"tr_pct":248.54},{"ym":"2024-03","nav":36.05,"tr_pct":260.51},{"ym":"2024-04","nav":35.78,"tr_pct":257.79},{"ym":"2024-05","nav":37.01,"tr_pct":270.11},{"ym":"2024-06","nav":38.95,"tr_pct":289.47},{"ym":"2024-07","nav":36.5,"tr_pct":264.96},{"ym":"2024-08","nav":36.19,"tr_pct":261.87},{"ym":"2024-09","nav":36.06,"tr_pct":260.61},{"ym":"2024-10","nav":35.51,"tr_pct":255.07},{"ym":"2024-11","nav":35.3,"tr_pct":253.02},{"ym":"2024-12","nav":36.24,"tr_pct":262.37},{"ym":"2025-01","nav":36.91,"tr_pct":269.1},{"ym":"2025-02","nav":36.29,"tr_pct":262.88},{"ym":"2025-03","nav":33.52,"tr_pct":235.23},{"ym":"2025-04","nav":30.89,"tr_pct":208.86},{"ym":"2025-05","nav":31.6,"tr_pct":216.01},{"ym":"2025-06","nav":32.19,"tr_pct":221.93},{"ym":"2025-07","nav":33.59,"tr_pct":235.86},{"ym":"2025-08","nav":34.16,"tr_pct":241.64},{"ym":"2025-09","nav":35.79,"tr_pct":257.94},{"ym":"2025-10","nav":40.94,"tr_pct":309.41},{"ym":"2025-11","nav":40.79,"tr_pct":307.89},{"ym":"2025-12","nav":45.06,"tr_pct":350.56},{"ym":"2026-01","nav":54.67,"tr_pct":446.65},{"ym":"2026-02","nav":60.98,"tr_pct":509.76},{"ym":"2026-03","nav":52.95,"tr_pct":429.49},{"ym":"2026-04","nav":68.27,"tr_pct":582.71},{"ym":"2026-05","nav":90.86,"tr_pct":808.58},{"ym":"2026-06","nav":102.23,"tr_pct":922.29}],"台灣動能領航指數":[{"ym":"2019-01","nav":10.56,"tr_pct":5.62},{"ym":"2019-02","nav":11.46,"tr_pct":14.61},{"ym":"2019-03","nav":11.91,"tr_pct":19.1},{"ym":"2019-04","nav":12.36,"tr_pct":23.6},{"ym":"2019-05","nav":11.35,"tr_pct":13.48},{"ym":"2019-06","nav":12.13,"tr_pct":21.35},{"ym":"2019-07","nav":13.37,"tr_pct":33.71},{"ym":"2019-08","nav":13.48,"tr_pct":34.83},{"ym":"2019-09","nav":14.04,"tr_pct":40.45},{"ym":"2019-10","nav":15.06,"tr_pct":50.56},{"ym":"2019-11","nav":15.28,"tr_pct":52.81},{"ym":"2019-12","nav":16.29,"tr_pct":62.92},{"ym":"2020-01","nav":15.51,"tr_pct":55.06},{"ym":"2020-02","nav":15.28,"tr_pct":52.81},{"ym":"2020-03","nav":13.48,"tr_pct":34.83},{"ym":"2020-04","nav":16.18,"tr_pct":61.8},{"ym":"2020-05","nav":16.29,"tr_pct":62.92},{"ym":"2020-06","nav":18.31,"tr_pct":83.15},{"ym":"2020-07","nav":20.34,"tr_pct":103.37},{"ym":"2020-08","nav":19.78,"tr_pct":97.75},{"ym":"2020-09","nav":19.66,"tr_pct":96.63},{"ym":"2020-10","nav":19.66,"tr_pct":96.63},{"ym":"2020-11","nav":22.25,"tr_pct":122.47},{"ym":"2020-12","nav":23.82,"tr_pct":138.2},{"ym":"2021-01","nav":24.83,"tr_pct":148.31},{"ym":"2021-02","nav":26.52,"tr_pct":165.17},{"ym":"2021-03","nav":27.19,"tr_pct":171.91},{"ym":"2021-04","nav":28.31,"tr_pct":183.15},{"ym":"2021-05","nav":27.08,"tr_pct":170.79},{"ym":"2021-06","nav":28.31,"tr_pct":183.15},{"ym":"2021-07","nav":28.99,"tr_pct":189.89},{"ym":"2021-08","nav":28.65,"tr_pct":186.52},{"ym":"2021-09","nav":27.75,"tr_pct":177.53},{"ym":"2021-10","nav":28.43,"tr_pct":184.27},{"ym":"2021-11","nav":30.67,"tr_pct":206.74},{"ym":"2021-12","nav":32.02,"tr_pct":220.22},{"ym":"2022-01","nav":29.44,"tr_pct":194.38},{"ym":"2022-02","nav":29.89,"tr_pct":198.88},{"ym":"2022-03","nav":29.55,"tr_pct":195.51},{"ym":"2022-04","nav":26.85,"tr_pct":168.54},{"ym":"2022-05","nav":27.87,"tr_pct":178.65},{"ym":"2022-06","nav":23.48,"tr_pct":134.83},{"ym":"2022-07","nav":24.38,"tr_pct":143.82},{"ym":"2022-08","nav":25.06,"tr_pct":150.56},{"ym":"2022-09","nav":22.02,"tr_pct":120.22},{"ym":"2022-10","nav":21.57,"tr_pct":115.73},{"ym":"2022-11","nav":25.96,"tr_pct":159.55},{"ym":"2022-12","nav":23.93,"tr_pct":139.33},{"ym":"2023-01","nav":26.63,"tr_pct":166.29},{"ym":"2023-02","nav":28.09,"tr_pct":180.9},{"ym":"2023-03","nav":29.55,"tr_pct":195.51},{"ym":"2023-04","nav":28.43,"tr_pct":184.27},{"ym":"2023-05","nav":31.24,"tr_pct":212.36},{"ym":"2023-06","nav":32.7,"tr_pct":226.97},{"ym":"2023-07","nav":34.38,"tr_pct":243.82},{"ym":"2023-08","nav":34.27,"tr_pct":242.7},{"ym":"2023-09","nav":34.49,"tr_pct":244.94},{"ym":"2023-10","nav":33.71,"tr_pct":237.08},{"ym":"2023-11","nav":38.43,"tr_pct":284.27},{"ym":"2023-12","nav":40.34,"tr_pct":303.37},{"ym":"2024-01","nav":40.67,"tr_pct":306.74},{"ym":"2024-02","nav":42.92,"tr_pct":329.21},{"ym":"2024-03","nav":42.47,"tr_pct":324.72},{"ym":"2024-04","nav":41.69,"tr_pct":316.85},{"ym":"2024-05","nav":43.26,"tr_pct":332.58},{"ym":"2024-06","nav":46.07,"tr_pct":360.67},{"ym":"2024-07","nav":42.81,"tr_pct":328.09},{"ym":"2024-08","nav":43.82,"tr_pct":338.2},{"ym":"2024-09","nav":41.8,"tr_pct":317.98},{"ym":"2024-10","nav":42.13,"tr_pct":321.35},{"ym":"2024-11","nav":40.9,"tr_pct":308.99},{"ym":"2024-12","nav":44.49,"tr_pct":344.94},{"ym":"2025-01","nav":43.48,"tr_pct":334.83},{"ym":"2025-02","nav":43.82,"tr_pct":338.2},{"ym":"2025-03","nav":38.54,"tr_pct":285.39},{"ym":"2025-04","nav":37.64,"tr_pct":276.4},{"ym":"2025-05","nav":41.8,"tr_pct":317.98},{"ym":"2025-06","nav":44.16,"tr_pct":341.57},{"ym":"2025-07","nav":47.3,"tr_pct":373.03},{"ym":"2025-08","nav":51.69,"tr_pct":416.85},{"ym":"2025-09","nav":53.6,"tr_pct":435.96},{"ym":"2025-10","nav":59.66,"tr_pct":496.63},{"ym":"2025-11","nav":60.9,"tr_pct":508.99},{"ym":"2025-12","nav":64.49,"tr_pct":544.94},{"ym":"2026-01","nav":75.39,"tr_pct":653.93},{"ym":"2026-02","nav":84.72,"tr_pct":747.19},{"ym":"2026-03","nav":79.78,"tr_pct":697.75},{"ym":"2026-04","nav":100.0,"tr_pct":900.0},{"ym":"2026-05","nav":114.94,"tr_pct":1049.44},{"ym":"2026-06","nav":135.17,"tr_pct":1251.69}]}};
+
+const GROUP_ORDER = ['組1:混合主動+CC', '組2:Buy Put三情境', '組3:主動指數'];
+const SUMMARY_ORDER = scenario => {
+  if (scenario.includes(' S1 ')) return 1;
+  if (scenario.includes(' S2 ')) return 2;
+  if (scenario.includes(' S3 ')) return 3;
+  if (scenario.includes('OTM-8')) return 1;
+  if (scenario.includes('OTM-9')) return 2;
+  if (scenario.includes('OTM-10')) return 3;
+  return 99;
+};
+const orderedSummaries = [...REPORT_DATA.summaries].sort((a, b) =>
+  GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || SUMMARY_ORDER(a.scenario) - SUMMARY_ORDER(b.scenario)
+);
+
+// 1. 渲染總覽表（分組切換 Tab，每個 Tab 顯示 3 張卡片）
+(function renderSummary() {
+  const container = document.getElementById('sumCards');
+  const groups = GROUP_ORDER.filter(group => REPORT_DATA.summaries.some(s => s.group === group));
+  let currentGroup = groups[0];
+
+  function render(group) {
+    container.innerHTML = '';
+    orderedSummaries.filter(s => s.group === group).forEach(s => {
+      const navCls = s.final_nav >= 10 ? 'pos' : 'neg';
+      const ge10Cls = s.pct_days_nav_ge_10 >= 80 ? 'pos' : '';
+      const cagrCls = s.tr_cagr_pct >= 20 ? 'pos' : '';
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.borderTop = s.group.includes('組2') ? '4px solid #10b981' : '4px solid var(--border)';
+      card.innerHTML = `
+        <div style="font-weight:700;color:#0f172a;margin-bottom:0.5rem;">${s.scenario}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto auto auto auto auto;gap:0.2rem 0.4rem;min-height:200px;">
+          <div style="grid-row:1;font-size:0.7rem;color:#64748b;">期末 NAV</div>
+          <div style="grid-row:1;font-size:1.2rem;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;">${s.final_nav.toFixed(2)}</div>
+          <div style="grid-row:2;font-size:0.7rem;color:#64748b;">最低 NAV</div>
+          <div style="grid-row:2;font-size:1.2rem;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;">${s.min_nav.toFixed(2)}</div>
+          <div style="grid-row:3;font-size:0.7rem;color:#64748b;">NAV≥10天數</div>
+          <div style="grid-row:3;font-size:1.2rem;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;">${s.pct_days_nav_ge_10.toFixed(1)}%</div>
+          <div style="grid-row:4;font-size:0.7rem;color:#64748b;">累計配息</div>
+          <div style="grid-row:4;font-size:1.2rem;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;">${s.cum_dps.toFixed(2)}</div>
+          <div style="grid-row:5;font-size:0.7rem;color:#64748b;">年化配息</div>
+          <div style="grid-row:5;font-size:1.2rem;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;">${s.avg_ann_yield_pct.toFixed(2)}%</div>
+          <div style="grid-row:6;font-size:0.7rem;color:#64748b;">TR CAGR</div>
+          <div style="grid-row:6;font-size:1.2rem;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;">${s.tr_cagr_pct.toFixed(2)}%</div>
+          <div style="grid-row:7;font-size:0.7rem;color:#64748b;">2022 跌幅</div>
+          <div style="grid-row:7;font-size:1.2rem;font-weight:700;color:#c53030;font-variant-numeric:tabular-nums;">${s.pr_2022_pct.toFixed(2)}%</div>
+          <div style="grid-row:8;font-size:0.7rem;color:#64748b;">MaxDD(NAV)</div>
+          <div style="grid-row:8;font-size:1.2rem;font-weight:700;color:#c53030;font-variant-numeric:tabular-nums;">${s.max_dd_nav_pct.toFixed(2)}%</div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll('.sum-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.sum-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render(btn.dataset.group);
+    });
+  });
+
+  render(currentGroup);
+
+  // 列印時一次輸出三組卡片，避免只印出目前作用中的分組。
+  const printContainer = document.getElementById('printSummaryGroups');
+  GROUP_ORDER.forEach(group => {
+    const section = document.createElement('section');
+    section.className = 'print-summary-group';
+    const heading = document.createElement('h3');
+    heading.className = 'print-summary-title';
+    const groupButton = Array.from(document.querySelectorAll('.sum-tab')).find(btn => btn.dataset.group === group);
+    heading.textContent = groupButton ? groupButton.textContent.trim() : group;
+
+    const cards = document.createElement('div');
+    cards.className = 'sum-cards-grid';
+    render(group);
+    Array.from(container.children).forEach(card => cards.appendChild(card.cloneNode(true)));
+    section.append(heading, cards);
+    printContainer.appendChild(section);
+  });
+  render(currentGroup);
+})();
+
+// 2. 渲染逐年明細表
+function renderAnnualTable(tableId, scenarioNames, shortLabels) {
+  const tbl = document.getElementById(tableId);
+  const years = [...new Set(REPORT_DATA.annuals.map(a => a.year))].sort();
+
+  let html = '<thead><tr class="grp-head"><th rowspan="2">年度</th>';
+  shortLabels.forEach(lbl => { html += `<th colspan="4">${lbl}</th>`; });
+  html += '</tr><tr>';
+  shortLabels.forEach(() => { html += '<th>PR%</th><th>TR%</th><th>配息率</th><th>年末NAV</th>'; });
+  html += '</tr></thead><tbody>';
+
+  years.forEach(yr => {
+    html += `<tr><td><strong>${yr === 2026 ? '2026*' : yr}</strong></td>`;
+    scenarioNames.forEach(sname => {
+      const r = REPORT_DATA.annuals.find(a => a.scenario === sname && a.year === yr);
+      if (!r) {
+        html += '<td>—</td><td>—</td><td>—</td><td>—</td>';
+      } else {
+        const prCls = r.pr_pct >= 0 ? 'pos' : 'neg';
+        const trCls = r.tr_pct >= 0 ? 'pos' : 'neg';
+        const navCls = yr === 2026 ? (r.end_nav >= 10 ? 'pos' : 'neg') : '';
+        html += `
+          <td class="num ${prCls}">${r.pr_pct >= 0 ? '+' : ''}${r.pr_pct.toFixed(2)}%</td>
+          <td class="num ${trCls}">${r.tr_pct >= 0 ? '+' : ''}${r.tr_pct.toFixed(2)}%</td>
+          <td class="num">${r.avg_ann_yield_pct.toFixed(2)}%</td>
+          <td class="num ${navCls}">${r.end_nav.toFixed(2)}</td>
+        `;
+      }
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+renderAnnualTable('tbl-g1',
+  ['混合主動 S1 (90/10/10)', '混合主動 S2 (80/20/20)', '混合主動 S3 (85/15/15)'],
+  ['混合主動 S1 (90/10/10)', '混合主動 S2 (80/20/20)', '混合主動 S3 (85/15/15)']);
+renderAnnualTable('tbl-g2',
+  ['Put OTM-8 (90/10/7/3)', 'Put OTM-9 (90/10/7/3)', 'Put OTM-10 (90/10/7/3)'],
+  ['Put OTM-8 (90/10/7/3)', 'Put OTM-9 (90/10/7/3)', 'Put OTM-10 (90/10/7/3)']);
+renderAnnualTable('tbl-g3',
+  ['主動 S1 (90/10/10)', '主動 S2 (80/20/20)', '主動 S3 (85/15/15)'],
+  ['主動 S1 (90/10/10)', '主動 S2 (80/20/20)', '主動 S3 (85/15/15)']);
+
+// 3. Tab 切換
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// 4. Chart.js 圖表繪製
+Chart.defaults.font.family = "'Microsoft JhengHei', 'Segoe UI', sans-serif";
+Chart.defaults.color = '#cbd5e1';
+Chart.defaults.borderColor = '#334155';
+Chart.defaults.scale.grid.color = '#283242';
+Chart.defaults.plugins.tooltip.backgroundColor = '#171d27';
+Chart.defaults.plugins.tooltip.titleColor = '#f3f6fb';
+Chart.defaults.plugins.tooltip.bodyColor = '#dbe4f0';
+Chart.defaults.plugins.tooltip.borderColor = '#3a4658';
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+
+const PALETTE = {
+  '混合主動 S1 (90/10/10)': '#2563eb',
+  '混合主動 S2 (80/20/20)': '#93c5fd',
+  '混合主動 S3 (85/15/15)': '#60a5fa',
+  'Put OTM-8 (90/10/7/3)': '#0f766e',
+  'Put OTM-9 (90/10/7/3)': '#14b8a6',
+  'Put OTM-10 (90/10/7/3)': '#10b981',
+  '主動 S1 (90/10/10)': '#7c3aed',
+  '台灣動能領航主動指數': '#7c3aed',
+  '台灣動能領航指數': '#d97706',
+  '主動 S2 (80/20/20)': '#c4b5fd',
+  '主動 S3 (85/15/15)': '#a78bfa',
+  '台股加權基準 (TAIEX)': '#64748b',
+  '台灣50指數 (TW50)': '#0d9488',
+};
+
+const firstKey = Object.keys(REPORT_DATA.monthly)[0];
+const monthLabels = REPORT_DATA.monthly[firstKey].map(d => d.ym);
+let trendCharts = [];
+
+function buildTrendChart(canvasId, scenarioNames, mode) {
+  const ctx = document.getElementById(canvasId);
+  const datasets = scenarioNames.map(name => ({
+    label: name,
+    data: REPORT_DATA.monthly[name].map(d => d[mode]),
+    borderColor: PALETTE[name],
+    backgroundColor: PALETTE[name] + '22',
+    borderWidth: name.includes('OTM-10') || name.includes('主動 S1') ? 2.6 : 2,
+    borderDash: name.includes('TAIEX') || name.includes('TOP50') ? [6, 3] : [],
+    pointRadius: 0,
+    tension: 0.2,
+  }));
+
+  if (mode === 'nav') {
+    datasets.push({
+      label: '10 元面額防線',
+      data: monthLabels.map(() => 10),
+      borderColor: '#cbd5e1',
+      borderDash: [5, 4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: false,
+    });
+  }
+
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels: monthLabels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 14, font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: c => ` ${c.dataset.label}: ${c.parsed.y}${mode === 'nav' ? ' 元' : '%'}`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 10 }, grid: { color: '#283242' } },
+        y: {
+          grid: { color: '#283242' },
+          ticks: { callback: v => v + (mode === 'nav' ? '元' : '%') }
+        }
+      }
+    }
+  });
+}
+
+function renderAllTrendCharts(mode) {
+  trendCharts.forEach(c => c.destroy());
+  trendCharts = [
+    buildTrendChart('chartTrendG1', ['混合主動 S1 (90/10/10)', '混合主動 S2 (80/20/20)', '混合主動 S3 (85/15/15)'], mode),
+    buildTrendChart('chartTrendG2', ['Put OTM-8 (90/10/7/3)', 'Put OTM-9 (90/10/7/3)', 'Put OTM-10 (90/10/7/3)'], mode),
+    buildTrendChart('chartTrendG3', ['主動 S1 (90/10/10)', '主動 S2 (80/20/20)', '主動 S3 (85/15/15)'], mode),
+    buildTrendChart('chartTrendBench', ['台灣動能領航主動指數', '台灣動能領航指數', '台股加權基準 (TAIEX)', '台灣50指數 (TW50)'], mode),
+    buildTrendChart('chartTrendAll', orderedSummaries.map(s => s.scenario), mode),
+  ];
+}
+
+function setTrendMode(mode, btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAllTrendCharts(mode);
+}
+renderAllTrendCharts('nav');
+
+// 配息率與累計配息圖
+(function renderYieldChart() {
+  const labels = orderedSummaries.map(s => s.scenario.replace(' (90/10/7/3)', '').replace(' (90/10/10)', ' S1').replace(' (85/15/15)', ' S3').replace(' (80/20/20)', ' S2'));
+  new Chart(document.getElementById('chartYieldAll'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '平均年化配息率 (%)',
+          data: orderedSummaries.map(s => s.avg_ann_yield_pct),
+          backgroundColor: 'rgba(37,99,235,0.75)',
+          yAxisID: 'y',
+          borderRadius: 4,
+        },
+        {
+          label: '全期累計配息 (元)',
+          data: orderedSummaries.map(s => s.cum_dps),
+          backgroundColor: 'rgba(16,185,129,0.75)',
+          yAxisID: 'y1',
+          borderRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        y: { position: 'left', min: 0, max: 18, ticks: { callback: v => v + '%' }, title: { display: true, text: '年化配息率' } },
+        y1: { position: 'right', min: 0, max: 16, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '元' }, title: { display: true, text: '累計配息' } }
+      }
+    }
+  });
+})();
+
+// 跌幅 / MaxDD 比較圖
+(function renderDDChart() {
+  const labels = orderedSummaries.map(s => s.scenario.replace(' (90/10/7/3)', '').replace(' (90/10/10)', '').replace(' (85/15/15)', '').replace(' (80/20/20)', ''));
+  new Chart(document.getElementById('chartDDAll'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: '2022 單年 PR 跌幅 (%)', data: orderedSummaries.map(s => s.pr_2022_pct), backgroundColor: 'rgba(245,158,11,0.8)', borderRadius: 3 },
+        { label: '全期 NAV MaxDD (%)', data: orderedSummaries.map(s => s.max_dd_nav_pct), backgroundColor: 'rgba(239,68,68,0.8)', borderRadius: 3 },
+        { label: '全期含息 TR MaxDD (%)', data: orderedSummaries.map(s => s.max_dd_tr_pct), backgroundColor: 'rgba(100,116,139,0.75)', borderRadius: 3 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        y: { max: 0, min: -80, ticks: { callback: v => v + '%' } }
+      }
+    }
+  });
+})();
+
+// 風險報酬散點圖 (TR CAGR vs 全期 TR MaxDD)
+(function renderScatter() {
+  new Chart(document.getElementById('chartScatter'), {
+    type: 'scatter',
+    data: {
+      datasets: orderedSummaries.map(s => ({
+        label: s.scenario,
+        data: [{ x: s.max_dd_tr_pct, y: s.tr_cagr_pct }],
+        backgroundColor: PALETTE[s.scenario],
+        radius: s.scenario.includes('OTM-10') || s.scenario.includes('主動 S1') ? 10 : 7,
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label}: TR MaxDD ${c.parsed.x}% | CAGR ${c.parsed.y}%` } }
+      },
+      scales: {
+        x: { title: { display: true, text: '全期含息 MaxDD (%) — 越右回撤越小' }, ticks: { callback: v => v + '%' } },
+        y: { title: { display: true, text: 'TR CAGR (%) — 越高報酬越好' }, ticks: { callback: v => v + '%' } }
+      }
+    }
+  });
+})();
+
+// NAV >= 10 元天數比例圖
+(function renderAbove10() {
+  new Chart(document.getElementById('chartAbove10'), {
+    type: 'bar',
+    data: {
+      labels: REPORT_DATA.summaries.map(s => s.scenario),
+      datasets: [{
+        label: 'NAV ≥ 10 元交易日佔比 (%)',
+        data: REPORT_DATA.summaries.map(s => s.pct_days_nav_ge_10),
+        backgroundColor: REPORT_DATA.summaries.map(s => PALETTE[s.scenario]),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.x}% 天數守在 10 元之上` } } },
+      scales: { x: { min: 0, max: 100, ticks: { callback: v => v + '%' } } }
+    }
+  });
+})();
+
+// 5. 匯出完整報告資料：不依賴頁面表格或 HTML 所在路徑
+function exportCSV() {
+  const rows = [
+    ['台股主動式 ETF 搭配選擇權策略回測報告'],
+    ['回測期間', '2019/01 ~ 2026/06'],
+    ['資料基準', '起始 NAV = 10 元；月度走勢沿用報告共同基準'],
+  ];
+
+  function addSection(title, headers, records) {
+    if (rows.length) rows.push([]);
+    rows.push([title]);
+    rows.push(headers);
+    records.forEach(record => rows.push(record));
+  }
+
+  const orderedAnnuals = [...REPORT_DATA.annuals].sort((a, b) =>
+    GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) ||
+    SUMMARY_ORDER(a.scenario) - SUMMARY_ORDER(b.scenario) ||
+    a.year - b.year
+  );
+
+  addSection('一、九情境全覽彙整',
+    ['組別', '情境', '配置規格', '期末 NAV', '最低 NAV', 'NAV≥10 元交易日 (%)', '累計配息 (元)', '平均年化配息率 (%)', 'TR CAGR (%)', '累積 TR (%)', '2022 PR (%)', 'NAV MaxDD (%)', 'TR MaxDD (%)'],
+    orderedSummaries.map(s => [s.group, s.scenario, s.spec, s.final_nav, s.min_nav,
+      s.pct_days_nav_ge_10, s.cum_dps, s.avg_ann_yield_pct, s.tr_cagr_pct,
+      s.cum_tr_pct, s.pr_2022_pct, s.max_dd_nav_pct, s.max_dd_tr_pct])
+  );
+
+  addSection('二、逐年績效明細',
+    ['組別', '情境', '年度', 'PR (%)', 'TR (%)', '年度配息額 (元)', '配息率 (%)', '年末 NAV'],
+    orderedAnnuals.map(a => [a.group, a.scenario, a.year, a.pr_pct, a.tr_pct,
+      a.annual_dps, a.avg_ann_yield_pct, a.end_nav])
+  );
+
+  const monthlyRows = Object.entries(REPORT_DATA.monthly)
+    .flatMap(([series, points]) => points.map(point =>
+      [point.ym, series, point.nav, point.tr_pct]
+    ))
+    .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1], 'zh-Hant'));
+  addSection('三、月度走勢資料（包含策略及指數比較序列）',
+    ['年月', '情境 / 指數序列', '除息後 NAV', '累積 TR (%)'],
+    monthlyRows
+  );
+
+  const csvCell = value => {
+    let text = value == null ? '' : String(value);
+    if (typeof value === 'string' && /^[\t ]*[=+\-@]/.test(value)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""').replace(/\r\n|\r|\n/g, ' ') + '"';
+  };
+  const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '台股主動式ETF選擇權策略回測報告_完整資料.csv';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+</script>
+</body>
+</html>
+
+

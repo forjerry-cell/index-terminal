@@ -6,7 +6,7 @@ import { LogOut, Settings, LayoutDashboard, ChevronDown } from 'lucide-react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
-type NavbarTab = 'taiwan' | 'momentum' | 'nasdaq' | 'system' | 'alphafalcon';
+type NavbarTab = 'taiwan' | 'momentum' | 'nasdaq' | 'system' | 'alphafalcon' | 'strategy';
 
 interface NavbarProps {
   forceActive?: NavbarTab;
@@ -22,6 +22,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
   const isSystemPage = pathname === '/system' || pathname.startsWith('/system/');
   const isAlphaFalconPage = pathname === '/alphafalcon' || pathname.startsWith('/alphafalcon/');
   const isMomentumPage = pathname === '/taiwan-momentum' || pathname.startsWith('/taiwan-momentum/');
+  const isStrategyPage = pathname === '/strategy' || pathname.startsWith('/strategy/');
   const indexParam = searchParams.get('index');
   
   const activeTab: NavbarTab = forceActive
@@ -32,6 +33,8 @@ function NavbarContent({ forceActive }: NavbarProps) {
         ? 'alphafalcon'
         : isMomentumPage
           ? 'momentum'
+        : isStrategyPage
+          ? 'strategy'
           : indexParam === 'nasdaq' || indexParam === 'nasdaq_high_beta'
             ? 'nasdaq'
             : 'taiwan';
@@ -86,6 +89,9 @@ function NavbarContent({ forceActive }: NavbarProps) {
             </Link>
             <Link href="/alphafalcon" style={getNavStyle('alphafalcon')}>
               AlphaFalcon 飆股預測
+            </Link>
+            <Link href="/strategy" style={getNavStyle('strategy')}>
+              策略交易
             </Link>
             <Link href="/system" style={getNavStyle('system')}>
               系統管理
