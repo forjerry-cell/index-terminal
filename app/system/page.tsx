@@ -4,7 +4,14 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import Navbar from '@/components/Navbar';
 import { Upload, Loader2, AlertCircle, Shield } from 'lucide-react';
-import { getStrategyProduct, setStrategyProductOverrideMap, WantgooMarketPrices, getCurrentMarketPrice } from '@/lib/strategy-products';
+import {
+  getStrategyProduct,
+  setStrategyProductOverrideMap,
+  decodeCsvArrayBuffer,
+  parseStrategyCsvText,
+  WantgooMarketPrices,
+  getCurrentMarketPrice,
+} from '@/lib/strategy-products';
 
 interface ScrapedData {
   strategyName: string;
@@ -23,6 +30,7 @@ interface SummaryData {
 
 interface CloudSyncPayload {
   strategy_list?: string;
+  strategy_product_map?: Record<string, string>;
   strategy_data?: ScrapedData[];
   strategy_summary?: SummaryData[];
   strategy_last_updated?: string;
@@ -31,6 +39,7 @@ interface CloudSyncPayload {
 
 const LOCAL_STORAGE_KEYS = {
   names: 'system_display_names',
+  productMap: 'system_product_map',
   detail: 'system_detail_data',
   summary: 'system_summary_data',
   updatedAt: 'system_last_updated',
@@ -47,14 +56,14 @@ function parseNames(raw: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-function computeSummary(data: ScrapedData[]): SummaryData[] {
+function computeSummary(data: ScrapedData[], productMap?: Record<string, string>): SummaryData[] {
   const summaryMap: Record<
     string,
     { totalPos: number; totalWeightedPrice: number; totalAbsPos: number; activeCount: number }
   > = {};
 
   data.forEach((item) => {
-    const assignedProduct = getStrategyProduct(item.strategyName, item.product) || '其他';
+    const assignedProduct = getStrategyProduct(item.strategyName, item.product, productMap) || '其他';
     const pos = Number(item.position || 0);
     const rawPrice =
       typeof item.price === 'string'
@@ -89,13 +98,23 @@ function computeSummary(data: ScrapedData[]): SummaryData[] {
   });
 }
 
-function saveCacheToLocal(names: string[], detail: ScrapedData[], summary: SummaryData[], lastUpdated: string, marketPrices?: WantgooMarketPrices | null) {
+function saveCacheToLocal(
+  names: string[],
+  detail: ScrapedData[],
+  summary: SummaryData[],
+  lastUpdated: string,
+  marketPrices?: WantgooMarketPrices | null,
+  productMap?: Record<string, string>
+) {
   localStorage.setItem(LOCAL_STORAGE_KEYS.names, JSON.stringify(names));
   localStorage.setItem(LOCAL_STORAGE_KEYS.detail, JSON.stringify(detail));
   localStorage.setItem(LOCAL_STORAGE_KEYS.summary, JSON.stringify(summary));
   localStorage.setItem(LOCAL_STORAGE_KEYS.updatedAt, lastUpdated);
   if (marketPrices) {
     localStorage.setItem(LOCAL_STORAGE_KEYS.marketPrices, JSON.stringify(marketPrices));
+  }
+  if (productMap) {
+    localStorage.setItem(LOCAL_STORAGE_KEYS.productMap, JSON.stringify(productMap));
   }
 }
 
@@ -114,6 +133,10 @@ async function callSystemCacheApi(method: 'GET' | 'POST', payload?: CloudSyncPay
     const metadata = user.user_metadata || {};
     return {
       strategy_list: typeof metadata.strategy_list === 'string' ? metadata.strategy_list : '',
+      strategy_product_map:
+        metadata.strategy_product_map && typeof metadata.strategy_product_map === 'object'
+          ? (metadata.strategy_product_map as Record<string, string>)
+          : {},
       strategy_data: Array.isArray(metadata.strategy_data) ? metadata.strategy_data : [],
       strategy_summary: Array.isArray(metadata.strategy_summary) ? metadata.strategy_summary : [],
       strategy_last_updated: typeof metadata.strategy_last_updated === 'string' ? metadata.strategy_last_updated : '',
@@ -126,6 +149,10 @@ async function callSystemCacheApi(method: 'GET' | 'POST', payload?: CloudSyncPay
   const metadata = data.user?.user_metadata || {};
   return {
     strategy_list: typeof metadata.strategy_list === 'string' ? metadata.strategy_list : '',
+    strategy_product_map:
+      metadata.strategy_product_map && typeof metadata.strategy_product_map === 'object'
+        ? (metadata.strategy_product_map as Record<string, string>)
+        : {},
     strategy_data: Array.isArray(metadata.strategy_data) ? metadata.strategy_data : [],
     strategy_summary: Array.isArray(metadata.strategy_summary) ? metadata.strategy_summary : [],
     strategy_last_updated: typeof metadata.strategy_last_updated === 'string' ? metadata.strategy_last_updated : '',
@@ -138,6 +165,7 @@ export default function SystemManagementPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [strategyProductMap, setStrategyProductMap] = useState<Record<string, string>>({});
 
   const [strategyNames, setStrategyNames] = useState<string[]>([]);
@@ -147,6 +175,20 @@ export default function SystemManagementPage() {
   const [lastUpdated, setLastUpdated] = useState<string>('');
 
   const isFetchingRef = useRef(false);
+  const strategyProductMapRef = useRef<Record<string, string>>({});
+  const latestFetchIdRef = useRef(0);
+  const pendingFetchRef = useRef<{ names: string[]; productMap: Record<string, string> } | null>(null);
+
+  const applyProductMapToDetail = (rawDetail: ScrapedData[], map: Record<string, string>) => {
+    const normalized: ScrapedData[] = rawDetail.map((item) => ({
+      ...item,
+      product: getStrategyProduct(item.strategyName, item.product, map),
+    }));
+    const summary = computeSummary(normalized, map);
+    setDetailData(normalized);
+    setSummaryData(summary);
+    return { normalized, summary };
+  };
 
   const syncToCloud = async (payload: CloudSyncPayload) => {
     setSyncStatus('syncing');
@@ -161,9 +203,24 @@ export default function SystemManagementPage() {
     }
   };
 
-  const fetchData = async (names: string[], options?: { silent?: boolean }) => {
-    if (!names || names.length === 0 || isFetchingRef.current) return;
+  const fetchData = async (
+    names: string[],
+    options?: { silent?: boolean; productMap?: Record<string, string>; force?: boolean }
+  ) => {
+    if (!names || names.length === 0) return;
 
+    const activeProductMap = options?.productMap ?? strategyProductMapRef.current;
+
+    if (isFetchingRef.current) {
+      // 若為使用者主動上傳新名單，排入待執行佇列，確保不會被背景爬取吃掉
+      if (options?.force) {
+        pendingFetchRef.current = { names, productMap: activeProductMap };
+        setUploading(true);
+      }
+      return;
+    }
+
+    const fetchId = ++latestFetchIdRef.current;
     isFetchingRef.current = true;
     if (!options?.silent) setUploading(true);
 
@@ -171,7 +228,10 @@ export default function SystemManagementPage() {
       const response = await fetch('/api/admin-crawler', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ displayNames: names }),
+        body: JSON.stringify({
+          displayNames: names,
+          productMap: activeProductMap,
+        }),
       });
 
       const result = await response.json();
@@ -179,24 +239,26 @@ export default function SystemManagementPage() {
         throw new Error(result.error || 'Crawler failed');
       }
 
-      const data: ScrapedData[] = result.data.map((item: ScrapedData) => ({
-        ...item,
-        product: getStrategyProduct(item.strategyName, item.product),
-      }));
-      const summary = computeSummary(data);
+      // 若在等待期間有更新的上傳請求，忽略此過時結果
+      if (fetchId !== latestFetchIdRef.current) {
+        return;
+      }
+
+      const latestMap =
+        Object.keys(strategyProductMapRef.current).length > 0 ? strategyProductMapRef.current : activeProductMap;
+      const { normalized: data, summary } = applyProductMapToDetail(result.data, latestMap);
       const updatedAt = new Date().toLocaleString('zh-TW', { hour12: false });
       const fetchedMarketPrices: WantgooMarketPrices | null = result.marketPrices || null;
 
-      setDetailData(data);
-      setSummaryData(summary);
       if (fetchedMarketPrices) {
         setMarketPrices(fetchedMarketPrices);
       }
       setLastUpdated(updatedAt);
-      saveCacheToLocal(names, data, summary, updatedAt, fetchedMarketPrices);
+      saveCacheToLocal(names, data, summary, updatedAt, fetchedMarketPrices, latestMap);
 
       await syncToCloud({
         strategy_list: names.join(','),
+        strategy_product_map: latestMap,
         strategy_data: data,
         strategy_summary: summary,
         strategy_last_updated: updatedAt,
@@ -207,7 +269,13 @@ export default function SystemManagementPage() {
       setSyncStatus('error');
     } finally {
       isFetchingRef.current = false;
-      if (!options?.silent) setUploading(false);
+      const pending = pendingFetchRef.current;
+      if (pending) {
+        pendingFetchRef.current = null;
+        void fetchData(pending.names, { silent: false, productMap: pending.productMap, force: true });
+      } else if (!options?.silent) {
+        setUploading(false);
+      }
     }
   };
 
@@ -225,6 +293,24 @@ export default function SystemManagementPage() {
       setIsAdmin(true);
 
       let names: string[] = [];
+      let currentProductMap: Record<string, string> = {};
+      let latestDetail: ScrapedData[] = [];
+      let latestUpdatedAt = '';
+
+      const localProductMapRaw = localStorage.getItem(LOCAL_STORAGE_KEYS.productMap);
+      if (localProductMapRaw) {
+        try {
+          const parsedMap = JSON.parse(localProductMapRaw);
+          if (parsedMap && typeof parsedMap === 'object') {
+            currentProductMap = parsedMap;
+            strategyProductMapRef.current = parsedMap;
+            setStrategyProductMap(parsedMap);
+            setStrategyProductOverrideMap(parsedMap);
+          }
+        } catch {
+          // Ignore malformed local product map
+        }
+      }
 
       const localNamesRaw = localStorage.getItem(LOCAL_STORAGE_KEYS.names);
       if (localNamesRaw) {
@@ -236,7 +322,6 @@ export default function SystemManagementPage() {
       }
 
       const localDetailRaw = localStorage.getItem(LOCAL_STORAGE_KEYS.detail);
-      const localSummaryRaw = localStorage.getItem(LOCAL_STORAGE_KEYS.summary);
       const localUpdatedAt = localStorage.getItem(LOCAL_STORAGE_KEYS.updatedAt) || '';
       const localPricesRaw = localStorage.getItem(LOCAL_STORAGE_KEYS.marketPrices);
 
@@ -249,13 +334,10 @@ export default function SystemManagementPage() {
 
       if (localDetailRaw) {
         try {
-          const parsedDetail: ScrapedData[] = JSON.parse(localDetailRaw).map((item: ScrapedData) => ({
-            ...item,
-            product: getStrategyProduct(item.strategyName, item.product),
-          }));
-          const recomputedSummary = computeSummary(parsedDetail);
-          setDetailData(parsedDetail);
-          setSummaryData(recomputedSummary);
+          const parsedDetail: ScrapedData[] = JSON.parse(localDetailRaw);
+          latestDetail = parsedDetail;
+          latestUpdatedAt = localUpdatedAt;
+          applyProductMapToDetail(parsedDetail, currentProductMap);
           setLastUpdated(localUpdatedAt);
         } catch {
           // Ignore malformed local cache
@@ -265,10 +347,18 @@ export default function SystemManagementPage() {
       try {
         const cloud = await callSystemCacheApi('GET');
         const cloudNames = parseNames(cloud.strategy_list);
+        const cloudProductMap = cloud.strategy_product_map;
         const cloudDetail = Array.isArray(cloud.strategy_data) ? cloud.strategy_data : [];
-        const cloudSummary = Array.isArray(cloud.strategy_summary) ? cloud.strategy_summary : [];
         const cloudUpdatedAt = typeof cloud.strategy_last_updated === 'string' ? cloud.strategy_last_updated : '';
         const cloudPrices = cloud.market_prices;
+
+        if (cloudProductMap && Object.keys(cloudProductMap).length > 0 && Object.keys(currentProductMap).length === 0) {
+          currentProductMap = cloudProductMap;
+          strategyProductMapRef.current = cloudProductMap;
+          setStrategyProductMap(cloudProductMap);
+          setStrategyProductOverrideMap(cloudProductMap);
+          localStorage.setItem(LOCAL_STORAGE_KEYS.productMap, JSON.stringify(cloudProductMap));
+        }
 
         if (cloudNames.length > 0) {
           names = cloudNames;
@@ -281,14 +371,13 @@ export default function SystemManagementPage() {
         }
 
         if (cloudDetail.length > 0) {
-          const normalizedDetail: ScrapedData[] = cloudDetail.map((item: ScrapedData) => ({
-            ...item,
-            product: getStrategyProduct(item.strategyName, item.product),
-          }));
-          const finalSummary = computeSummary(normalizedDetail);
-          setDetailData(normalizedDetail);
-          setSummaryData(finalSummary);
-          setLastUpdated(cloudUpdatedAt || localUpdatedAt);
+          latestDetail = cloudDetail;
+          latestUpdatedAt = cloudUpdatedAt || localUpdatedAt;
+          const { normalized: normalizedDetail, summary: finalSummary } = applyProductMapToDetail(
+            cloudDetail,
+            currentProductMap
+          );
+          setLastUpdated(latestUpdatedAt);
 
           localStorage.setItem(LOCAL_STORAGE_KEYS.detail, JSON.stringify(normalizedDetail));
           localStorage.setItem(LOCAL_STORAGE_KEYS.summary, JSON.stringify(finalSummary));
@@ -309,9 +398,19 @@ export default function SystemManagementPage() {
         const sharedData = await sharedResp.json();
         if (sharedData.success && sharedData.data) {
           const { strategy_names: sharedNames, product_map: sharedProductMap } = sharedData.data;
-          if (sharedProductMap && typeof sharedProductMap === 'object') {
+          if (sharedProductMap && typeof sharedProductMap === 'object' && Object.keys(sharedProductMap).length > 0) {
+            currentProductMap = sharedProductMap;
+            strategyProductMapRef.current = sharedProductMap;
             setStrategyProductMap(sharedProductMap);
             setStrategyProductOverrideMap(sharedProductMap);
+            localStorage.setItem(LOCAL_STORAGE_KEYS.productMap, JSON.stringify(sharedProductMap));
+
+            // 載入共用對照表後，立即重算目前已顯示的明細與總計，確保即使爬蟲尚未完成也呈現正確商品
+            if (latestDetail.length > 0) {
+              const { normalized, summary } = applyProductMapToDetail(latestDetail, sharedProductMap);
+              localStorage.setItem(LOCAL_STORAGE_KEYS.detail, JSON.stringify(normalized));
+              localStorage.setItem(LOCAL_STORAGE_KEYS.summary, JSON.stringify(summary));
+            }
           }
           // 若共用策略名稱存在，優先使用共用名稱（取代個人雲端名單）
           if (sharedNames && Array.isArray(sharedNames) && sharedNames.length > 0) {
@@ -325,7 +424,7 @@ export default function SystemManagementPage() {
       }
 
       if (names.length > 0) {
-        fetchData(names, { silent: false });
+        fetchData(names, { silent: false, productMap: currentProductMap });
       }
     }
 
@@ -336,7 +435,7 @@ export default function SystemManagementPage() {
     if (strategyNames.length === 0) return;
 
     const interval = setInterval(() => {
-      fetchData(strategyNames, { silent: true });
+      fetchData(strategyNames, { silent: true, productMap: strategyProductMapRef.current });
     }, 5 * 60 * 1000);
 
     return () => clearInterval(interval);
@@ -346,36 +445,48 @@ export default function SystemManagementPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setUploadError(null);
     const reader = new FileReader();
     reader.onload = async (event) => {
-      const content = (event.target?.result as string).replace(/^\uFEFF/, '');
-      const lines = content.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+      const buffer = event.target?.result;
+      if (!(buffer instanceof ArrayBuffer)) {
+        setUploadError('無法讀取 CSV 檔案內容');
+        return;
+      }
 
-      const displayNames: string[] = [];
-      const productMap: Record<string, string> = {};
+      const content = decodeCsvArrayBuffer(buffer);
+      const { displayNames, productMap } = parseStrategyCsvText(content);
 
-      lines.forEach((line) => {
-        const [strategyName, product] = line.split(',').map((cell) => cell.trim());
-        if (strategyName) {
-          displayNames.push(strategyName);
-          if (product) {
-            productMap[strategyName] = product;
-          }
-        }
-      });
-
-      if (displayNames.length === 0) return;
+      if (displayNames.length === 0) {
+        setUploadError('CSV 檔案中找不到有效的策略名稱（格式：第一欄為策略名稱，第二欄為策略商品）');
+        return;
+      }
 
       setStrategyNames(displayNames);
       localStorage.setItem(LOCAL_STORAGE_KEYS.names, JSON.stringify(displayNames));
+      strategyProductMapRef.current = productMap;
       setStrategyProductMap(productMap);
       setStrategyProductOverrideMap(productMap);
+      localStorage.setItem(LOCAL_STORAGE_KEYS.productMap, JSON.stringify(productMap));
+
+      // 若畫面上已有資料，立即依新的 CSV 對照表更新現有名稱與總計（不等爬蟲完成）
+      if (detailData.length > 0) {
+        const nameSet = new Set(displayNames.map((n) => n.trim().toUpperCase()));
+        const filteredDetail = detailData.filter((item) => nameSet.has(item.strategyName.trim().toUpperCase()));
+        if (filteredDetail.length > 0) {
+          applyProductMapToDetail(filteredDetail, productMap);
+        }
+      }
 
       // 先保存名單與共用對照表到雲端，確保跨裝置與所有帳號皆可看到
-      await syncToCloud({ strategy_list: displayNames.join(',') });
+      await syncToCloud({
+        strategy_list: displayNames.join(','),
+        strategy_product_map: productMap,
+      });
+
       try {
         const { data: session } = await supabase.auth.getSession();
-        await fetch('/api/strategy-map', {
+        const resp = await fetch('/api/strategy-map', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -386,14 +497,20 @@ export default function SystemManagementPage() {
             product_map: productMap,
           }),
         });
+        const saveResult = await resp.json();
+        if (!resp.ok || !saveResult.success) {
+          console.error('Save shared strategy map failed:', saveResult);
+          setUploadError(`共用對照表雲端保存失敗：${saveResult.error || resp.statusText}（本機仍已套用）`);
+        }
       } catch (err) {
         console.error('Save shared strategy map error:', err);
+        setUploadError('共用對照表雲端保存失敗，本機仍已套用');
       }
 
-      await fetchData(displayNames);
+      await fetchData(displayNames, { productMap, force: true });
     };
 
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
     e.target.value = '';
   };
 
@@ -469,6 +586,21 @@ export default function SystemManagementPage() {
             </label>
           </div>
         </header>
+
+        {uploadError && (
+          <div
+            className="card flex items-center gap-2"
+            style={{
+              marginBottom: '1.5rem',
+              borderColor: 'var(--error)',
+              color: 'var(--error)',
+              padding: '0.85rem 1.25rem',
+            }}
+          >
+            <AlertCircle size={18} />
+            <span>{uploadError}</span>
+          </div>
+        )}
 
         {detailData.length > 0 && (
           <div className="flex flex-col gap-8 animate-fade">
@@ -561,7 +693,7 @@ export default function SystemManagementPage() {
                     {detailData.map((row, idx) => (
                       <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                         <td style={{ padding: '12px', fontWeight: 600, color: 'var(--accent)' }}>{row.strategyName}</td>
-                        <td style={{ padding: '12px' }}>{getStrategyProduct(row.strategyName, row.product)}</td>
+                        <td style={{ padding: '12px' }}>{getStrategyProduct(row.strategyName, row.product, strategyProductMap)}</td>
                         <td
                           style={{
                             padding: '12px',

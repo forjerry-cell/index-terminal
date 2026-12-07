@@ -6,6 +6,19 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const ADMIN_EMAILS = ['forjerry@gmail.com'];
 
+function cleanProductMap(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const cleanKey = k.replace(/^\uFEFF/, '').trim();
+    const cleanVal = typeof v === 'string' ? v.trim() : '';
+    if (cleanKey && cleanVal) {
+      result[cleanKey] = cleanVal;
+    }
+  }
+  return result;
+}
+
 function getServiceClient() {
   if (!supabaseUrl || !supabaseServiceKey) {
     throw new Error('Missing Supabase environment variables');
@@ -34,7 +47,11 @@ export async function GET() {
     const adminClient = getServiceClient();
 
     // 透過 service role 列出使用者，找到系統管理員 forjerry@gmail.com
-    const { data: users, error: listError } = await adminClient.auth.admin.listUsers();
+    const { data: usersData, error: listError } = await adminClient.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
+    });
+    const users = usersData?.users;
     if (listError || !users) {
       console.warn('[strategy-map] listUsers failed:', listError?.message);
       return NextResponse.json({
@@ -43,7 +60,7 @@ export async function GET() {
       });
     }
 
-    const forJerry = users?.find((u: { email?: string }) => u.email === 'forjerry@gmail.com');
+    const forJerry = users.find((u: { email?: string }) => u.email === 'forjerry@gmail.com');
     if (!forJerry) {
       return NextResponse.json({
         success: true,
@@ -56,17 +73,12 @@ export async function GET() {
     const productMapRaw = metadata.strategy_product_map;
 
     const strategyNames: string[] = Array.isArray(strategyNamesRaw)
-      ? strategyNamesRaw
+      ? strategyNamesRaw.map((s) => (typeof s === 'string' ? s.replace(/^\uFEFF/, '').trim() : '')).filter(Boolean)
       : typeof strategyNamesRaw === 'string'
-        ? strategyNamesRaw.split(',').map((s) => s.trim()).filter(Boolean)
+        ? strategyNamesRaw.split(',').map((s) => s.replace(/^\uFEFF/, '').trim()).filter(Boolean)
         : [];
 
-    const productMap: Record<string, string> =
-      typeof productMapRaw === 'object' && productMapRaw !== null
-        ? Object.fromEntries(
-            Object.entries(productMapRaw as Record<string, string>).map(([k, v]) => [k.replace(/^\uFEFF/, ''), v])
-          )
-        : {};
+    const productMap: Record<string, string> = cleanProductMap(productMapRaw);
 
     return NextResponse.json({
       success: true,
@@ -120,12 +132,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'product_map must be an object' }, { status: 400 });
     }
 
+    const cleanedNames = strategy_names
+      .map((s) => (typeof s === 'string' ? s.replace(/^\uFEFF/, '').trim() : ''))
+      .filter(Boolean);
+    const cleanedProductMap = cleanProductMap(product_map);
+
     // 讀取目前 metadata，只更新相關欄位
     const currentMeta = (user.user_metadata || {}) as Record<string, unknown>;
     const nextMeta: Record<string, unknown> = { ...currentMeta };
-    nextMeta.strategy_names = strategy_names;
-    if (product_map) {
-      nextMeta.strategy_product_map = product_map;
+    nextMeta.strategy_names = cleanedNames;
+    if (product_map !== undefined) {
+      nextMeta.strategy_product_map = cleanedProductMap;
     }
 
     const updateResp = await adminClient.auth.admin.updateUserById(user.id, {
@@ -133,24 +150,23 @@ export async function POST(req: Request) {
     });
 
     if (updateResp.error) {
-      // 記錄錯誤但仍回傳 200，避免前端中斷；資料仍會在本端狀態中顯示
       console.error('[strategy-map] POST updateUserById error:', updateResp.error.message);
-      return NextResponse.json({
-        success: true,
-        data: { strategy_names, product_map: product_map || {} },
-      });
+      return NextResponse.json(
+        { success: false, error: updateResp.error.message },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
       success: true,
-      data: { strategy_names, product_map: product_map || {} },
+      data: { strategy_names: cleanedNames, product_map: cleanedProductMap },
     });
-  } catch (error: any) {
-    // 絕對不回傳 500，避免前端中斷
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Internal server error';
     console.error('[strategy-map] POST error:', error);
-    return NextResponse.json({
-      success: true,
-      data: { strategy_names: [], product_map: {} },
-    });
+    return NextResponse.json(
+      { success: false, error: message },
+      { status: 500 }
+    );
   }
 }

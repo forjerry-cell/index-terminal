@@ -5,7 +5,7 @@ import puppeteerCore from 'puppeteer-core';
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer';
 import { createClient } from '@supabase/supabase-js';
-import { getStrategyProduct, setStrategyProductOverrideMap } from '@/lib/strategy-products';
+import { getStrategyProduct } from '@/lib/strategy-products';
 
 // Supabase Client（從 futures_prices 讀取 MC 推送的行情作為備援）
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
@@ -79,9 +79,14 @@ async function login(page: import('puppeteer').Page) {
   await sleep(1500);
 }
 
-async function scrapeData(page: import('puppeteer').Page, displayNames: string[]): Promise<ScrapedRow[]> {
+async function scrapeData(
+  page: import('puppeteer').Page,
+  displayNames: string[],
+  overrideMap: Record<string, string>
+): Promise<ScrapedRow[]> {
   const allData = new Map<string, ScrapedRow>();
   const targetSet = new Set(displayNames);
+  const normalizedTargetEntries = displayNames.map((name) => [name.trim().toUpperCase(), name] as const);
 
   for (let pageNum = 1; pageNum <= 5; pageNum++) {
     const pageResults = await page.evaluate(async (targets) => {
@@ -121,15 +126,21 @@ async function scrapeData(page: import('puppeteer').Page, displayNames: string[]
 
           if ((!sName || sName === '-') && (!dName || dName === '-')) return;
 
-          // 判斷是否符合使用者上傳的名單
+          // 判斷是否符合使用者上傳的名單（先精確比對，再以忽略大小寫與空白比對）
           const targetArray = targets || [];
+          const normalizedMap = new Map<string, string>(
+            targetArray.map((name: string) => [name.trim().toUpperCase(), name])
+          );
           let matchedName = sName;
-          
-          // 如果網頁上的 dName (顯示名稱) 或 sName (策略名稱) 有在名單內，就採用名單內的那個名字
+
           if (targetArray.includes(dName)) {
             matchedName = dName;
           } else if (targetArray.includes(sName)) {
             matchedName = sName;
+          } else if (dName && normalizedMap.has(dName.trim().toUpperCase())) {
+            matchedName = normalizedMap.get(dName.trim().toUpperCase())!;
+          } else if (sName && normalizedMap.has(sName.trim().toUpperCase())) {
+            matchedName = normalizedMap.get(sName.trim().toUpperCase())!;
           } else {
             // 如果都不在名單內，還是先暫存下來，後續 filter 會濾掉
             matchedName = dName || sName;
@@ -182,12 +193,20 @@ async function scrapeData(page: import('puppeteer').Page, displayNames: string[]
     if (!clicked) break;
   }
 
+  const normalizedTargetMap = new Map<string, string>(normalizedTargetEntries);
+
   return Array.from(allData.values())
-    .filter((row) => targetSet.has(row.strategyName))
-    .map((row) => ({
-      ...row,
-      product: getStrategyProduct(row.strategyName, row.product),
-    }));
+    .filter((row) => targetSet.has(row.strategyName) || normalizedTargetMap.has(row.strategyName.trim().toUpperCase()))
+    .map((row) => {
+      const canonicalName = targetSet.has(row.strategyName)
+        ? row.strategyName
+        : normalizedTargetMap.get(row.strategyName.trim().toUpperCase()) || row.strategyName;
+      return {
+        ...row,
+        strategyName: canonicalName,
+        product: getStrategyProduct(canonicalName, row.product, overrideMap),
+      };
+    });
 }
 
 /**
@@ -228,31 +247,53 @@ export async function POST(req: Request) {
   let browser: import('puppeteer').Browser | import('puppeteer-core').Browser | null = null;
 
   try {
-    const { displayNames } = await req.json();
+    const { displayNames, productMap: clientProductMap } = await req.json();
 
     if (!displayNames || !Array.isArray(displayNames) || displayNames.length === 0) {
       return NextResponse.json({ success: false, error: '請提供有效的策略名稱清單' }, { status: 400 });
     }
 
-    // 載入共用策略商品對照表（由系統管理員透過 CSV 上傳定義，適用於所有帳號）
-    try {
-      const { data: users, error: listError } = await supabase.auth.admin.listUsers();
-      if (!listError && users) {
-        const forJerry = users.find((u: { email?: string }) => u.email === 'forjerry@gmail.com');
-        if (forJerry) {
-          const metadata = (forJerry.user_metadata || {}) as Record<string, unknown>;
-          const productMapRaw = metadata.strategy_product_map;
-          if (productMapRaw && typeof productMapRaw === 'object') {
-            const cleanMap: Record<string, string> = {};
-            for (const [key, value] of Object.entries(productMapRaw as Record<string, string>)) {
-              cleanMap[key.replace(/^\uFEFF/, '')] = value;
+    // 建立本次請求專用的策略商品對照表，避免全域狀態殘留或跨請求污染
+    const overrideMap: Record<string, string> = {};
+
+    // 先從 Supabase 載入共用策略商品對照表（僅當具備 service role key 時才可列出使用者）
+    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const { data: usersData, error: listError } = await supabase.auth.admin.listUsers({
+          page: 1,
+          perPage: 1000,
+        });
+        const users = usersData?.users;
+        if (!listError && users) {
+          const forJerry = users.find((u: { email?: string }) => u.email === 'forjerry@gmail.com');
+          if (forJerry) {
+            const metadata = (forJerry.user_metadata || {}) as Record<string, unknown>;
+            const productMapRaw = metadata.strategy_product_map;
+            if (productMapRaw && typeof productMapRaw === 'object') {
+              for (const [key, value] of Object.entries(productMapRaw as Record<string, string>)) {
+                const cleanKey = key.replace(/^\uFEFF/, '').trim();
+                const cleanVal = typeof value === 'string' ? value.trim() : '';
+                if (cleanKey && cleanVal) {
+                  overrideMap[cleanKey] = cleanVal;
+                }
+              }
             }
-            setStrategyProductOverrideMap(cleanMap);
           }
         }
+      } catch (err) {
+        console.error('[admin-crawler] 載入共用策略對照表失敗:', err);
       }
-    } catch (err) {
-      console.error('[admin-crawler] 載入共用策略對照表失敗:', err);
+    }
+
+    // 若前端有直接傳入最新的 productMap，優先覆寫使用
+    if (clientProductMap && typeof clientProductMap === 'object') {
+      for (const [key, value] of Object.entries(clientProductMap as Record<string, unknown>)) {
+        const cleanKey = key.replace(/^\uFEFF/, '').trim();
+        const cleanVal = typeof value === 'string' ? value.trim() : '';
+        if (cleanKey && cleanVal) {
+          overrideMap[cleanKey] = cleanVal;
+        }
+      }
     }
 
     browser = await launchBrowser();
@@ -262,7 +303,7 @@ export async function POST(req: Request) {
     await page.emulateTimezone('Asia/Taipei');
 
     await login(page);
-    const data = await scrapeData(page, displayNames);
+    const data = await scrapeData(page, displayNames, overrideMap);
     await page.close();
 
     // 從 Supabase 讀取 MC 推送的即時行情（唯一行情來源）

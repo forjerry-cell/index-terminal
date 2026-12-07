@@ -42,32 +42,172 @@ export function setStrategyProductOverrideMap(map: Record<string, string>) {
 
 /**
  * 根據策略名稱取得指定的策略商品
- * 優先順序：運行時覆寫表 > 硬編碼對照表 > fallback
+ * 優先順序：明確傳入的 overrideMap > 運行時覆寫表 > 硬編碼對照表 > fallback
  * @param strategyName 策略名稱 (例如 A04, B01, TWN04 等)
  * @param fallback 若不在對照表中時使用的備援值
+ * @param overrideMap 選填，明確傳入的策略商品覆寫表（優先於全域覆寫表）
  */
-export function getStrategyProduct(strategyName: string, fallback: string = ''): string {
+export function getStrategyProduct(
+  strategyName: string,
+  fallback: string = '',
+  overrideMap?: Record<string, string>
+): string {
   if (!strategyName) return fallback;
   const key = strategyName.trim();
-
-  // 先檢查運行時覆寫表
-  if (STRATEGY_PRODUCT_OVERRIDE_MAP[key]) {
-    return STRATEGY_PRODUCT_OVERRIDE_MAP[key];
-  }
   const upper = key.toUpperCase();
-  if (STRATEGY_PRODUCT_OVERRIDE_MAP[upper]) {
-    return STRATEGY_PRODUCT_OVERRIDE_MAP[upper];
+
+  const lookupInMap = (map: Record<string, string> | undefined): string | null => {
+    if (!map) return null;
+    if (map[key]) return map[key];
+    if (map[upper]) return map[upper];
+    for (const [mapKey, mapVal] of Object.entries(map)) {
+      const normalizedKey = mapKey.replace(/^\uFEFF/, '').trim().toUpperCase();
+      if (normalizedKey === upper && mapVal) {
+        return mapVal;
+      }
+    }
+    return null;
+  };
+
+  // 先檢查明確傳入的覆寫表（或全域運行時覆寫表）
+  const activeOverride = overrideMap ?? STRATEGY_PRODUCT_OVERRIDE_MAP;
+  const overrideMatch = lookupInMap(activeOverride);
+  if (overrideMatch) {
+    return overrideMatch;
+  }
+
+  // 若明確傳入空物件或未命中，仍可檢查全域運行時覆寫表（當未傳入時已被上面檢查）
+  if (overrideMap && overrideMap !== STRATEGY_PRODUCT_OVERRIDE_MAP) {
+    const globalOverrideMatch = lookupInMap(STRATEGY_PRODUCT_OVERRIDE_MAP);
+    if (globalOverrideMatch) {
+      return globalOverrideMatch;
+    }
   }
 
   // 再檢查硬編碼對照表
-  if (STRATEGY_PRODUCT_MAP[key]) {
-    return STRATEGY_PRODUCT_MAP[key];
-  }
-  if (STRATEGY_PRODUCT_MAP[upper]) {
-    return STRATEGY_PRODUCT_MAP[upper];
+  const defaultMatch = lookupInMap(STRATEGY_PRODUCT_MAP);
+  if (defaultMatch) {
+    return defaultMatch;
   }
 
   return fallback || strategyName;
+}
+
+const CSV_HEADER_NAME_KEYWORDS = new Set([
+  '策略名稱',
+  '策略',
+  '顯示名稱',
+  '名稱',
+  'strategy',
+  'strategyname',
+  'strategy_name',
+  'displayname',
+  'display_name',
+  'name',
+]);
+
+const CSV_HEADER_PRODUCT_KEYWORDS = new Set([
+  '策略商品',
+  '商品',
+  '商品名稱',
+  'product',
+  'symbol',
+]);
+
+/**
+ * 解析單行 CSV（支援雙引號包覆與跳脫引號）
+ */
+function splitCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+/**
+ * 將二進位 CSV 內容解碼為字串（支援 UTF-8 BOM、UTF-8 與台灣 Excel 常見的 Big5）
+ */
+export function decodeCsvArrayBuffer(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  // 檢查 UTF-8 BOM (EF BB BF)
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return new TextDecoder('utf-8').decode(bytes.subarray(3));
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    // 非合法 UTF-8 時 fallback 為 Big5（Windows Excel 預設 ANSI CSV）
+    return new TextDecoder('big5').decode(bytes);
+  }
+}
+
+/**
+ * 解析「策略名稱,策略商品」兩欄式 CSV 文字
+ * 會自動跳過空行、# 註解行與常見標題列，並去除重複策略名稱
+ */
+export function parseStrategyCsvText(rawContent: string): {
+  displayNames: string[];
+  productMap: Record<string, string>;
+} {
+  const content = rawContent.replace(/^\uFEFF/, '');
+  const lines = content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+
+  const displayNames: string[] = [];
+  const seenNames = new Set<string>();
+  const productMap: Record<string, string> = {};
+
+  lines.forEach((line, index) => {
+    const cells = splitCsvLine(line);
+    const strategyName = (cells[0] || '').replace(/^\uFEFF/, '').trim();
+    const product = (cells[1] || '').trim();
+
+    if (!strategyName) return;
+
+    // 跳過常見標題列（僅檢查第一筆有效列）
+    if (index === 0) {
+      const normalizedCol1 = strategyName.toLowerCase().replace(/\s+/g, '');
+      const normalizedCol2 = product.toLowerCase().replace(/\s+/g, '');
+      if (
+        CSV_HEADER_NAME_KEYWORDS.has(normalizedCol1) &&
+        (!normalizedCol2 || CSV_HEADER_PRODUCT_KEYWORDS.has(normalizedCol2))
+      ) {
+        return;
+      }
+    }
+
+    const dedupeKey = strategyName.toUpperCase();
+    if (!seenNames.has(dedupeKey)) {
+      seenNames.add(dedupeKey);
+      displayNames.push(strategyName);
+    }
+
+    if (product) {
+      productMap[strategyName] = product;
+    }
+  });
+
+  return { displayNames, productMap };
 }
 
 /**
