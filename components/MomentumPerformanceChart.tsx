@@ -35,19 +35,18 @@ export default function MomentumPerformanceChart({ data }: MomentumChartProps) {
     if (subset.length === 0) return data;
 
     const baseVal = subset[0].value;
-    // Supabase 可能沒有這些欄位，做安全防護
-    const baseValPost = subset[0].value_post ?? subset[0].value;
-    const baseOrig = subset[0].original_value ?? subset[0].value;
-    const baseBM = subset[0].benchmark_value ?? 1;
-    const baseTW50 = subset[0].tw50_value ?? subset[0].value;
+    const firstValidPost = subset.find((d: any) => d.value_post != null)?.value_post;
+    const firstValidOrig = subset.find((d: any) => d.original_value != null)?.original_value;
+    const firstValidBM = subset.find((d: any) => d.benchmark_value != null)?.benchmark_value;
+    const firstValidTW50 = subset.find((d: any) => d.tw50_value != null)?.tw50_value;
 
     return subset.map((d: any) => ({
       ...d,
-      norm_value: Number((d.value / baseVal).toFixed(4)),
-      norm_value_post: Number(((d.value_post ?? d.value) / baseValPost).toFixed(4)),
-      norm_orig: Number(((d.original_value ?? d.value) / baseOrig).toFixed(4)),
-      norm_bm: Number(((d.benchmark_value ?? 1) / baseBM).toFixed(4)),
-      norm_tw50: Number(((d.tw50_value ?? d.value) / baseTW50).toFixed(4)),
+      norm_value: d.value != null && baseVal ? Number((d.value / baseVal).toFixed(4)) : null,
+      norm_value_post: d.value_post != null && firstValidPost ? Number((d.value_post / firstValidPost).toFixed(4)) : null,
+      norm_orig: d.original_value != null && firstValidOrig ? Number((d.original_value / firstValidOrig).toFixed(4)) : null,
+      norm_bm: d.benchmark_value != null && firstValidBM ? Number((d.benchmark_value / firstValidBM).toFixed(4)) : null,
+      norm_tw50: d.tw50_value != null && firstValidTW50 ? Number((d.tw50_value / firstValidTW50).toFixed(4)) : null,
     }));
   }, [data, timeRange]);
 

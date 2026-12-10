@@ -118,13 +118,13 @@ def apply_weight_caps(weights, is_semi, max_single=0.30, max_top5=0.65, max_semi
             break
     return w
 
-def perform_rebalance(cutoff_date_str, existing_codes=None):
+def perform_rebalance(cutoff_date_str, existing_codes=None, return_fthb50=False):
     """
     執行定期定審選股主程式：
     1. 下載資料
     2. 計算 126 日 Beta
     3. 套用前 100 名緩衝區保留規則
-    4. 計算 Top 30 動能股與權重
+    4. 計算 FTHB 50 檔原始權重與 Top 30 動能股與權重
     """
     print(f"=== 開始執行定審選股 (資料截止日: {cutoff_date_str}) ===")
     
@@ -231,6 +231,16 @@ def perform_rebalance(cutoff_date_str, existing_codes=None):
         })
         
     print(f"定審選股完成！共選出 30 檔動能成分股，權重總和: {sum(c['weight'] for c in result_constituents):.2f}%")
+    if return_fthb50:
+        fthb50_constituents = []
+        for _, r in df_fthb50.sort_values(by='weight_50', ascending=False).iterrows():
+            fthb50_constituents.append({
+                'symbol': str(r['code']),
+                'name': str(r['name']),
+                'weight': round(float(r['weight_50']) * 100, 4),
+                'market': str(r['market'])
+            })
+        return result_constituents, fthb50_constituents
     return result_constituents
 
 if __name__ == "__main__":

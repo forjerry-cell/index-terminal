@@ -411,11 +411,13 @@ def update_taiwan_momentum(today_dt):
     history = fetch_supabase("rebalance_history",
         f"index_id=eq.taiwan_momentum_30&select=term&order=term.desc&limit=1")
     last_rebalance_term = history[0]["term"] if history else "2026-06"
+    sys.path.append(os.path.dirname(__file__))
+    from rebalance_momentum import get_ticker_symbol
     tickers = []
     weights = {}
     for c in constituents:
         sym = str(c["symbol"]).strip()
-        full = sym + ".TW" if not sym.endswith((".TW", ".TWO")) else sym
+        full = get_ticker_symbol(sym) if not sym.endswith((".TW", ".TWO")) else sym
         tickers.append(full)
         weights[full] = c["weight"] / 100.0
     bm_ticker = "^TWII"
@@ -424,10 +426,10 @@ def update_taiwan_momentum(today_dt):
     end_fetch = (today_dt + timedelta(days=2)).strftime("%Y-%m-%d")
     print(f"  Fetching quotes ({start_fetch} ~ {end_fetch})...")
     df = yf.download(all_tickers, start=start_fetch, end=end_fetch, auto_adjust=False, progress=False)
-    if df.empty or "Close" not in df:
+    if df.empty or "Adj Close" not in df:
         print("  No data downloaded")
         return
-    price_close = df["Close"].ffill()
+    price_close = df["Adj Close"].ffill()
     new_dates = price_close.index[price_close.index > last_dt]
     if len(new_dates) == 0:
         print("  Quotes already up to date")
@@ -436,11 +438,12 @@ def update_taiwan_momentum(today_dt):
         cur_val = latest["value"]
         cur_bm = latest.get("benchmark_value", 1.0)
         perf_data = []
+        avail_tickers = [t for t in tickers if t in price_close.columns]
         for d in new_dates:
             loc = price_close.index.get_loc(d)
             prev_d = price_close.index[loc - 1]
-            day_rets = (price_close.loc[d, tickers] / price_close.loc[prev_d, tickers] - 1).fillna(0)
-            port_ret = sum(day_rets[s] * weights.get(s, 0) for s in tickers if s in day_rets)
+            day_rets = (price_close.loc[d, avail_tickers] / price_close.loc[prev_d, avail_tickers] - 1).fillna(0)
+            port_ret = sum(day_rets[s] * weights.get(s, 0) for s in avail_tickers)
             bm_ret = (price_close.loc[d, bm_ticker] / price_close.loc[prev_d, bm_ticker] - 1) if bm_ticker in price_close else 0.0
             if pd.isna(bm_ret): bm_ret = 0.0
             cur_val *= (1.0 + port_ret)
@@ -454,6 +457,13 @@ def update_taiwan_momentum(today_dt):
             })
             print(f"    {d.strftime('%Y-%m-%d')}: {port_ret*100:+.2f}% -> {cur_val:.2f}")
         upload_to_supabase("index_performance", perf_data)
+
+    # 同步更新靜態 JSON（含原版 FTHB 50 檔與台灣 50），避免 Supabase 與 JSON 脫鉤
+    try:
+        from update_taiwan_momentum_daily import update_daily as sync_momentum_json
+        sync_momentum_json()
+    except Exception as e:
+        print(f"  [WARN] Sync taiwan_momentum_30.json error: {e}")
     is_due, term, cutoff = check_momentum_rebalance_due(today_dt, last_rebalance_term)
     if is_due:
         print(f"  * Rebalance due ({term}), cutoff {cutoff}")

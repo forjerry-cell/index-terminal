@@ -59,8 +59,15 @@ def update_daily():
 
     perf = data["performance"]
     constituents = data["constituents"]
+    fthb50_constituents = data.get("fthb50_constituents", [])
     rebalance_history = data.get("rebalance_history", [])
     last_rebalance_term = data.get("last_rebalance_term", "2026-06") # 起始基期為 2026-06
+
+    # 若尚無 50 檔原始成分股權重，依當期定審規則重建
+    if not fthb50_constituents:
+        cutoff_init = "2026-05-31" if last_rebalance_term == "2026-06" else f"{last_rebalance_term[:4]}-11-30"
+        _, fthb50_constituents = perform_rebalance(cutoff_init, return_fthb50=True)
+        data["fthb50_constituents"] = fthb50_constituents
 
     last_date_str = perf[-1]["date"]
     last_dt = pd.to_datetime(last_date_str)
@@ -80,9 +87,17 @@ def update_daily():
         tickers.append(full_sym)
         symbol_weight_map[full_sym] = c["weight"] / 100.0
 
+    orig_tickers = []
+    orig_weight_map = {}
+    for c in fthb50_constituents:
+        sym = str(c["symbol"]).strip()
+        full_sym = get_ticker_symbol(sym)
+        orig_tickers.append(full_sym)
+        orig_weight_map[full_sym] = c["weight"] / 100.0
+
     bm_ticker = "^TWII"
     tw50_ticker = "0050.TW"
-    all_tickers = list(set(tickers + [bm_ticker, tw50_ticker]))
+    all_tickers = list(set(tickers + orig_tickers + [bm_ticker, tw50_ticker]))
 
     print(f"下載最新市場行情 ({start_fetch} ~ {end_fetch})...")
     df = yf.download(all_tickers, start=start_fetch, end=end_fetch, auto_adjust=False, progress=False)
@@ -100,7 +115,7 @@ def update_daily():
         if is_due:
             print(f"到達定審換股窗口 ({term})，資料截止日 {cutoff}，開始換股...")
             existing_codes = set([str(c["symbol"]).strip() for c in constituents])
-            new_constituents = perform_rebalance(cutoff, existing_codes=existing_codes)
+            new_constituents, new_fthb50 = perform_rebalance(cutoff, existing_codes=existing_codes, return_fthb50=True)
             
             # 記錄換股日誌
             old_set = existing_codes
@@ -114,6 +129,7 @@ def update_daily():
             })
             
             data["constituents"] = new_constituents
+            data["fthb50_constituents"] = new_fthb50
             data["last_rebalance_term"] = term
             data["rebalance_history"] = rebalance_history
             with open(json_path, "w", encoding="utf-8") as f:
@@ -140,7 +156,7 @@ def update_daily():
             print(f"\n★ 交易日 {d.strftime('%Y-%m-%d')} 觸發定審換股 ({term})！")
             existing_codes = set([str(c["symbol"]).strip() for c in constituents])
             try:
-                new_constituents = perform_rebalance(cutoff, existing_codes=existing_codes)
+                new_constituents, new_fthb50 = perform_rebalance(cutoff, existing_codes=existing_codes, return_fthb50=True)
                 old_set = existing_codes
                 new_set = set([c["symbol"] for c in new_constituents])
                 rebalance_history.append({
@@ -151,6 +167,7 @@ def update_daily():
                     "removed_stocks": sorted(list(old_set - new_set))
                 })
                 constituents = new_constituents
+                fthb50_constituents = new_fthb50
                 last_rebalance_term = term
                 
                 # 重新構建持股與權重映射
@@ -161,6 +178,14 @@ def update_daily():
                     full_sym = get_ticker_symbol(sym)
                     tickers.append(full_sym)
                     symbol_weight_map[full_sym] = c["weight"] / 100.0
+
+                orig_tickers = []
+                orig_weight_map = {}
+                for c in fthb50_constituents:
+                    sym = str(c["symbol"]).strip()
+                    full_sym = get_ticker_symbol(sym)
+                    orig_tickers.append(full_sym)
+                    orig_weight_map[full_sym] = c["weight"] / 100.0
                 print(f"★ 成功切換至新一期成分股，新一期包含 {len(constituents)} 檔股票！\n")
             except Exception as e:
                 print(f"定審換股執行異常: {e}，維持原持股組合。")
@@ -169,8 +194,13 @@ def update_daily():
         loc = all_dates.get_loc(d)
         prev_d = all_dates[loc - 1]
 
-        day_rets = (adj_close.loc[d, tickers] / adj_close.loc[prev_d, tickers] - 1).fillna(0)
-        port_ret = sum(day_rets[s] * symbol_weight_map.get(s, 0) for s in tickers if s in day_rets)
+        avail_tickers = [t for t in tickers if t in adj_close.columns]
+        day_rets = (adj_close.loc[d, avail_tickers] / adj_close.loc[prev_d, avail_tickers] - 1).fillna(0)
+        port_ret = sum(day_rets[s] * symbol_weight_map.get(s, 0) for s in avail_tickers)
+
+        avail_orig = [t for t in orig_tickers if t in adj_close.columns]
+        orig_rets = (adj_close.loc[d, avail_orig] / adj_close.loc[prev_d, avail_orig] - 1).fillna(0)
+        orig_ret = sum(orig_rets[s] * orig_weight_map.get(s, 0) for s in avail_orig) if avail_orig else port_ret * 0.95
 
         bm_ret = (adj_close.loc[d, bm_ticker] / adj_close.loc[prev_d, bm_ticker] - 1) if bm_ticker in adj_close else 0.0
         if pd.isna(bm_ret): bm_ret = 0.0
@@ -182,7 +212,7 @@ def update_daily():
         cur_val_post *= (1.0 + port_ret)
         cur_bm *= (1.0 + bm_ret)
         cur_tw50 *= (1.0 + tw50_ret)
-        cur_orig *= (1.0 + port_ret * 0.95)
+        cur_orig *= (1.0 + orig_ret)
 
         d_str = d.strftime("%Y-%m-%d")
         perf.append({
@@ -198,6 +228,7 @@ def update_daily():
 
     data["performance"] = perf
     data["constituents"] = constituents
+    data["fthb50_constituents"] = fthb50_constituents
     data["last_rebalance_term"] = last_rebalance_term
     data["rebalance_history"] = rebalance_history
 

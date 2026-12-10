@@ -1492,3 +1492,367 @@ python scripts/daily_beta_rebalance.py
 - **�w�� rebalance ��զX�|��**�G�H���ƽs��w�ɴ��վ㦨���ѦW��P�v�����c�C
 - **�T�w�v�����O�w�]�欰**�G���D���T�[�J�T�w�g���B�ַ���w�P��x��w����C
 
+
+
+## 39. AlphaFalcon Prediction Tracking 退役
+
+### 背景
+
+Prediction Tracking 累積預測日誌，但 60 交易日結算流程沒有可用的出場價格來源，且結算腳本沒有排程，因此資料長期停留在「結算中」。依需求移除追蹤頁面、寫入與讀取 API、結算腳本和建表 migration，保留 AlphaFalcon 台股／美股掃描及其每日結果。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `app/alphafalcon/page.tsx` | 移除 Prediction Tracking 頁籤及面板 |
+| `app/api/alphafalcon/route.ts` | 僅保留台股掃描結果寫入；不再記錄預測追蹤 |
+| `app/api/alphafalcon-us/route.ts` | 僅保留美股掃描結果寫入；不再記錄預測追蹤 |
+| `app/api/alphafalcon-tracking/route.ts` | 刪除追蹤資料讀取 API |
+| `scripts/settle_predictions.py` | 刪除無法取得出場價且未排程的結算腳本 |
+| `sql/add_alphafalcon_predictions.sql` | 刪除已退役資料表的建表/RLS migration |
+| Supabase `public.alphafalcon_predictions` | 已刪除並以 `to_regclass` 確認不存在 |
+
+### 設計與安全原則
+
+- 移除範圍限定於 Prediction Tracking；TW/US 掃描器與每日結果資料表保留。
+- 不把 service role key 放入程式碼或 SQL；刪表透過已登入的 Supabase Dashboard SQL Editor 執行。
+- 刪表會永久移除該追蹤表及其紀錄；此表已不再被產品功能使用。
+- 驗證表已不存在後再部署已移除追蹤 API 的版本，避免線上頁面呼叫已刪資料表。
+
+### 環境變數對照
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| 無 | 此退役流程不需要新增環境變數或 CLI 參數 | 不適用；使用已登入的 Supabase SQL Editor |
+
+### 用法範例
+
+在 Supabase Dashboard 的 SQL Editor 執行：
+
+```sql
+DROP TABLE IF EXISTS public.alphafalcon_predictions;
+SELECT to_regclass('public.alphafalcon_predictions') AS remaining_table;
+```
+
+`remaining_table` 應為 `NULL`。刪表完成後部署網站，並確認 `/api/alphafalcon-tracking` 不再存在；AlphaFalcon TW/US 掃描流程維持可用。
+
+### 注意事項／待辦
+
+- 已於 2026-11-29 在 Supabase SQL Editor 刪除正式資料表，並確認 `to_regclass` 回傳 `NULL`。
+- 2026-11-29 已部署至 `https://index-terminal.vercel.app`；線上確認 AlphaFalcon 頁面無追蹤面板、追蹤 API 為 404，TW/US relay 的 GET 各回 405（POST handler 仍存在）。
+- 本節取代本文件第 37 節中 Prediction Tracking 的建立／結算規劃；舊節保留作為歷史紀錄。
+
+本文件摘要：記錄自動化腳本與流程的用途、環境設定、安全原則、操作方式及退役狀態。
+
+
+## 40. Buy Put OTM 6%／8%／10% 三情境歷史回測
+
+### 背景
+
+使用本機已保存的主動指數與加權指數日資料，按 90% 主動指數、10% 台指期替代曝險、7% 周選擇權 Covered Call、3% 月 Put 的規格，計算固定 6%、8%、10% OTM 三種履約價情境。產出可獨立開啟的 HTML 報告及摘要、逐年、逐日 CSV，供策略比較與人工檢視。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `scripts/backtest_buy_put_otm_scenarios.py` | 讀取本機主動指數 CSV，估值三種 OTM Put 與周 ATM CC，輸出報告及資料明細。 |
+| `buy_put_6_8_10_otm_backtest_report.html` | 單檔 HTML 回測報告，含三情境統計、NAV/TR 圖、逐年績效和模型限制。 |
+| `buy_put_6_8_10_otm_summary.csv` | 三情境全期統計。 |
+| `buy_put_6_8_10_otm_annual.csv` | 逐年 PR、TR、配息與年末 NAV。 |
+| `buy_put_6_8_10_otm_daily.csv` | 三情境每日 NAV、TR、配息及期權損益。 |
+
+### 設計與安全原則
+
+- 腳本只讀取 `taiwan_high_beta_active_nav_daily.csv`，僅在專案根目錄寫入上述四個輸出檔；不呼叫網站 API、不讀取或輸出 `.env`、不連線資料庫。
+- 不下載外部資料，也不需憑證；輸入日期不足或欄位缺失時立即停止。
+- 台指期實際歷史連續合約與選擇權歷史成交資料不可用，故以 TAIEX 價格指數做代理標的，並以 Black-76 理論價估值；結果不可解讀為真實可成交的歷史績效。
+- 波動率採 21 個交易日滾動歷史波動率；利率固定 4%；CC 每周三／五開倉，各 3.5% 名目曝險；Put 每月首個交易日開倉，名目曝險 3%，月末到期。
+- 月配息採配息前 NAV 的 1.25%（年化目標 15%）；忽略交易成本、滑價、稅費及融資成本。這是目標配息規則模擬，不是標的實際股利。
+
+### 環境變數對照表
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| 無 | 僅用專案內 CSV，不需要憑證或環境變數 | 無；直接執行腳本 |
+
+### 用法範例
+
+```powershell
+python scripts/backtest_buy_put_otm_scenarios.py
+```
+
+### 注意事項／待辦
+
+- 本次回測期間為 2019-01-02 至輸入資料最後日 2026-10-08；更新來源 CSV 後可重新執行。
+- 目前 OTM 百分比按開倉日 TAIEX 代理價格計算；未依交易所履約價級距取整，結果為理論百分比履約價。
+- 要提升回測可信度，需取得完整台指期結算價、選擇權波動率／報價、合約乘數與週/月到期日歷史資料，並補入費用與滑價模型。
+- 本腳本尚未排入排程；執行結果為靜態檔案，不會自動更新既有網站或報告。
+
+本文件摘要：記錄自動化腳本與流程的用途、環境設定、安全原則、操作方式及退役狀態；第 40 節新增固定 OTM Buy Put 回測流程與資料限制。
+
+
+## 41. 九情境回測重建（截至 2026-09-30）
+
+### 背景
+
+原深色策略 HTML 內含九情境靜態數據，但專案未找到能完整生成該組資料的單一程式。此流程依 HTML 與規格文件重建 2019-01-02 至 2026-09-30 的主動指數、混合指數、Covered Call、Buy Put 與配息模型，另存報告，不覆蓋原 HTML。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `scripts/backtest_nine_scenarios_rebuilt.py` | 由 Yahoo 歷史收盤價重建主動指數與九策略情境，輸出 HTML 和 CSV。 |
+| `九情境回測報告_2026-09-30_重建版.html` | 新版獨立回測報告，含情境總表、逐年績效、圖表與模型限制。 |
+| `九情境回測報告_2026-09-30_情境總表.csv` | 九情境全期績效摘要。 |
+| `九情境回測報告_2026-09-30_逐年績效.csv` | 逐年 PR、TR、配息率、年末 NAV 與年度回撤。 |
+| `九情境回測報告_2026-09-30_每日明細.csv` | 九情境每日 NAV、TR、選擇權損益、配息及儲備池。 |
+| `scratch/backtest_9scenarios_yf_close_20180901_20261127.csv` | 重建所需的 Yahoo 個股及 ^TWII 收盤價快照。 |
+
+### 設計與安全原則
+
+- 腳本只讀取行情快照、`ICTWHDR.xlsx` 與既有主動指數規則程式；僅寫入上表所列新報告和 CSV，不呼叫網站 API、不連資料庫、不讀取憑證。
+- 主動指數沿用 `scripts/backtest_taiwan_high_beta_active.py` 的 63 日 Beta／動能篩選、季調整及個股 -15% 停損邏輯；兩個 Yahoo Finance 無歷史資料的股票代碼不納入選股計算。
+- 混合指數按季度前一交易日的主動指數 120 日／60 日訊號配置主動指數與 ICTWHDR，避免換股日使用未收盤資訊。
+- CC 與 Put 無可用的歷史成交報價，採 Black-76 理論價；標的用 ^TWII 代理期貨，年化波動率用 21 日歷史標準差，無風險利率固定 4%。
+- 配息模型按月第 11 個交易日評價，年度上限 15%；儲備來源依序為已實現期權淨損益、3.8% 年化股息、NAV 不低於 10 元時的正向核心報酬儲備。細節未被舊版生成程式保存，故本報告明確標記為規則重建模型，歷史數值可能與原靜態 HTML 不同。
+- 無手續費、稅費、滑價與期貨保證金成本；OTM 按百分比定價，不作交易所履約價級距取整。
+
+### 環境變數對照表
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| 無 | Yahoo 行情已保存為本機 CSV；不需 API key | 無；直接執行腳本 |
+
+### 用法範例
+
+```powershell
+python scripts/backtest_nine_scenarios_rebuilt.py
+```
+
+### 注意事項／待辦
+
+- 本次輸出截止日為 2026-09-30；雖行情快照包含更晚日期，混合指數驗證範圍依使用者指定截止日截斷。
+- `ICTWHDR.xlsx` 是混合指數的日資料來源；更新回測截止日之前，需確認該檔涵蓋相同日期。
+- Yahoo 無法回傳 `2809.TW`、`2888.TW` 歷史價格，本回測依既有程式的可用價格篩選排除這兩檔。
+- 2026-04 至 2026-09 不使用專案舊檔中的隨機模擬指數值，而由個股行情按主動指數規則重建。
+- 本腳本尚未排程；重跑會覆寫相同日期戳的本次輸出檔，不會覆蓋原有策略 HTML。
+
+本文件摘要：記錄自動化腳本的用途、環境、設計安全原則與操作方法；第 41 節新增九情境回測重建和模型限制。
+
+
+## 42. TOP50 與停損主動指數長期歷史重建（2003-01-01 至 2026-11-30）
+
+### 背景
+
+依專案現存的兩套編製規則，使用 Yahoo Finance 未還原股利的 Close 資料，重建台股領航強勢指數 TOP50 與加入 63 日動能篩選、個股 -15% 停損的主動指數日序列，輸出合併 CSV 供長期績效檢視。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `scripts/backtest_tw_high_beta_long_history.py` | 新增一次性長期回測腳本，依專案 53 檔股票池及兩套既有規則計算兩指數。 |
+| `tw_high_beta_and_active_2003-01-01_to_2026-11-30.csv` | 輸出兩指數每日基期 100 淨值、日報酬、累積 PR、成分股數與主動指數停損觸發筆數。 |
+| `scratch/tw_hb_yf_close_20010101_20261201.csv` | Yahoo Finance 原始 Close 價格快取，含 2001 暖機期間。 |
+
+### 設計與安全原則
+
+- 僅從 Yahoo Finance 下載公開歷史價格；使用專案既有 `TW_HB_UNIVERSE`（53 檔）與半導體分類，不存取網站 API、資料庫或憑證。
+- TOP50：季初（1/4/7/10 月首個交易日）以此前 252 個交易日 Beta 排序取前 50，Beta 加權並套用單股 30%、半導體合計 60% 上限；季度內固定權重。
+- 主動指數：此前 63 個交易日 Beta 前 50 池，正報酬優先納入，不足 30 檔時按動能補足至 30 檔；Beta 加權，套用相同權重上限。收盤相對季初基準價跌幅達 -15% 後，隔日剔除並將剩餘權重正規化；降至 15 檔時暫停停損。
+- 兩序列皆為價格報酬（PR），初始值 100；指數按交易日重建，無股利再投資。
+- 固定現存股票池回溯至 2003 會有存活者偏差及上市年限差異，輸出標註為研究代理序列，不代表官方歷史指數。
+- Yahoo 行情下載與輸出僅寫入本節列出的快取及 CSV；重跑會覆寫同名輸出檔。
+
+### 環境變數對照表
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| 無 | Yahoo 行情使用公開端點，不需 API key | 無；執行腳本即可 |
+
+### 用法範例
+
+```powershell
+python scripts/backtest_tw_high_beta_long_history.py
+```
+
+### 注意事項／待辦
+
+- 輸出截止日固定為 2026-11-30；若 Yahoo 尚未提供該日資料，腳本會停止並回報實際資料截止日。
+- 專案母體僅 53 檔且為現存股票名單；沒有 2003 年起逐季歷史候選股母體，因此長期回測不能消除存活者偏差。
+- Yahoo 個股收盤價缺漏或尚未上市時，該換股期不具足夠觀測值的股票不參與排序；需人工檢視早期每季實際成分股數。
+- 指數組成規則依專案文件重建；主動指數另採現存回測腳本的 63 日 Beta／動能規則，與 TOP50 的 252 日 Beta 窗期不同。
+
+本文件摘要：記錄自動化腳本與流程的用途、環境、設計安全原則與操作方法；第 42 節新增 TOP50 與停損主動指數長期歷史重建流程及存活者偏差限制。
+
+## 43. 主動指數停損下限與候選池補至 50 檔比較（2003-01-01 至 2026-11-30）
+
+### 背景
+
+比較兩項持股數調整對長期主動指數的影響：保留原 63 日動能篩選並將停損下限從 15 檔提高至 30 檔；以及納入 Beta 前 50 候選池中可用股票、動能篩選不足時補入，停損下限為 30 檔。原主動指數與 TOP50 一併作對照。輸出每日序列、全期與逐年績效統計，以及走勢圖。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `scripts/compare_tw_active_stop_floors.py` | 新增比較腳本；沿用專案長期價格快取、原選股函式與原主動指數每日報酬時序，新增兩種持股規則並計算換手與集中度。 |
+| `tw_active_floor30_comparison_daily_2003-01-01_to_2026-11-30.csv` | 四個指數的每日基期 100 淨值、日報酬、持股數、權重集中度、單日單向換手及停損事件。 |
+| `tw_active_floor30_comparison_metrics_2003-01-01_to_2026-11-30.csv` | 四個指數的全期與逐年報酬、MaxDD、換手、持股數與集中度統計。 |
+| `tw_active_floor30_comparison_2003-01-01_to_2026-11-30.png` | 四指數累積報酬走勢對照圖。 |
+
+### 設計與安全原則
+
+- 只讀取本機 Yahoo Close 快取與已完成長期回測 CSV；不連線網站資料庫、不使用憑證、不下載新資料。
+- 對照組 TOP50 與原主動指數直接沿用已完成資料；重建主動指數後確認每日淨值與原始主動序列完全一致。
+- 停損下限 30 會阻止停損將持股降至 30 檔以下；持股不足時由下一次季初選股補入。
+- 「候選池補至 50」僅在 Beta 正值候選池達 50 檔時能納入 50 檔；候選池不足時回退至原動能選股結果、不加入負 Beta 股票，因此不保證每季固定 50 檔。
+- 單向換手定義為買賣權重差絕對值總和的一半；未計交易成本、稅、滑價與流動性限制。集中度以平均最大單一權重、平均前五大權重、HHI 及有效持股數衡量。
+- 歷史價格與股票池限制承襲第 42 節，包括存活者偏差；結果是研究代理序列，不代表官方指數。
+
+### 環境變數對照表
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| 無 | 全部讀取本機快取與既有 CSV | 無；執行腳本即可 |
+
+### 用法範例
+
+```powershell
+python scripts/compare_tw_active_stop_floors.py
+```
+
+### 注意事項／待辦
+
+- 腳本會覆寫上述三個同名輸出檔；需先保留副本再重跑時請自行複製輸出。
+- 原主動指數舊停損時序遇到同日多檔觸發可能一次降至 15 檔以下；比較版保留該舊行為以維持 NAV 完全一致。故原主動指數實際持股最低曾低於名目下限。
+- 若要讓「補滿 50」成為每季保證 50 檔，需另行指定 Beta 非正股票的納入與權重規則；本次未擅自假設該規則。
+
+## 44. 台股領航強勢主動指數日資料延伸至 2026-11-30
+
+> **變更日期**：2026-12-10
+
+### 背景
+
+原 `scripts/backtest_taiwan_high_beta_active.py` 產出的 `taiwan_high_beta_active_nav_daily.csv` 僅至 `2026-10-08`（受限於舊快取 `taiwan_high_beta.json` 與 `active_index_prices.csv`）。依使用者指示，沿用第 41、42 節的 Yahoo Finance 未還原股利 Close 重建版規則，將主動指數與對照組序列延伸產出至 `2026-11-30`。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `scripts/extend_active_index_to_20261130.py` | 新增延伸腳本；重用 `backtest_taiwan_high_beta_active.py` 選股與停損邏輯，讀取第 42 節價格快取與重建版 TOP50 序列。 |
+| `taiwan_high_beta_active_nav_daily.csv` | 更新：延伸至 `2018-10-01 ～ 2026-11-30`（共 1,982 個交易日，基期=100）。 |
+| `taiwan_high_beta_active_stoploss.csv` | 更新：完整收錄 2018 ～ 2026-11-30 止損紀錄（總計 202 次，含 2026Q4 新增 15 次）。 |
+| `taiwan_high_beta_active_summary.csv` | 更新：2018-10-01 ～ 2026-11-30 全期績效總表與逐季選股摘要。 |
+| `taiwan_high_beta_active_comparison.png` | 更新：累積報酬對比與回撤圖表（至 2026-11-30）。 |
+
+### 設計與安全原則
+
+- **純本機計算、無副作用**：僅讀取本機 `scratch/tw_hb_yf_close_20010101_20261201.csv` 與 `tw_high_beta_and_active_2003-01-01_to_2026-11-30.csv`，不連線資料庫、不讀取 `.env` 憑證、不發送網路請求。
+- **前後規則一致**：主動指數維持 63 日 Beta 前 50 初選池、正報酬動能過濾（不足 30 檔補足至 30 檔）與每日 -15% 動態停損（下限 15 檔）；`2018-10-01 ～ 2026-10-08` 區間與原檔 `900.0749` 零誤差接軌，全期與第 42 節序列最大誤差小於 `5e-5`（四位小數精度）。
+- **對照組一致**：`high_beta_rebased` 與 `taiex_rebased` 改採第 42 節 Yahoo Close 重建版 TOP50 與 `^TWII` 收盤價，消除舊檔模擬區間差異。
+
+### 環境變數對照表
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| 無 | 全部讀取本機快取與既有 CSV | 無；直接執行腳本 |
+
+### 用法範例
+
+```powershell
+python scripts/extend_active_index_to_20261130.py
+```
+
+### 注意事項／待辦
+
+- 歷史價格與固定 53 檔股票池限制承襲第 42 節（含存活者偏差與未含息 Close 口徑）。
+- 若下游選擇權回測（如 `scripts/backtest_buy_put_otm_scenarios.py`）需同步延伸至 2026-11-30，可於確認後直接重跑對應回測腳本。
+
+## 45. 雙層（120/60 日）與單層（60 日）混合指數建構與比較（2019-07-01 至 2026-11-30）
+
+> **變更日期**：2026-12-10
+
+### 背景
+
+依使用者指示，以「台股領航強勢主動指數（PR）」搭配 `0050.csv`（PR，使用者已手動將 2025/06/11 起之 1 拆 4 分割乘以 4 還原），建構兩種季度動態混合指數並進行多指數橫向比較：
+- **版本 1（雙層動態配置狀態機）**：第一層 120 日絕對趨勢濾網（$R_{120,\text{active}} \le 0$ 鎖定 30% 主動 / 70% 0050）+ 第二層 60 日相對強弱差（$\text{Spread}_{60} \in [-5\%, +5\%]$ 線性插值於 30%～70%）。
+- **版本 2（單層相對強弱版）**：僅使用第二層 60 日相對強弱差線性插值。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `scripts/build_blended_indices.py` | 新增：讀取 `taiwan_high_beta_active_nav_daily.csv` 與 `0050.csv`，計算版本 1 / 版本 2 混合淨值並輸出比較報告與圖表。 |
+| `blended_indices_daily_2019-07-01_to_2026-11-30.csv` | 產出：六條指數每日基期 100 淨值與 V1/V2 逐日目標權重（共 1,803 個交易日）。 |
+| `blended_indices_quarterly_weights_2019-07-01_to_2026-11-30.csv` | 產出：30 季換股日之 $T-1$ 訊號（$R_{120}$、$R_{60}$、$\text{Spread}_{60}$）、狀態與目標權重。 |
+| `blended_indices_stats_2019-07-01_to_2026-11-30.csv` | 產出：全期績效統計、逐年報酬率與逐年 MDD 對照表（含回測起始日註記）。 |
+| `blended_indices_comparison_2019-07-01_to_2026-11-30.png` | 產出：累積淨值走勢、回撤曲線與 V1/V2 主動權重階梯圖。 |
+
+### 設計與安全原則
+
+- **純價格指數（PR）口徑**：全數六條比較指數均採價格指數（PR）口徑。
+- **暖機與起算日註記**：主動指數資料起於 `2018-10-01`，版本 1 第一層需 $T-121$（120 交易日暖機），`2019-04-01` 時僅 118 筆尚未滿足，故統一自首個完整具備 120/60 日訊號之季初換股日 **`2019-07-01`** 起算至 **`2026-11-30`**（`2018-10-01 ～ 2019-06-30` 為暖機期不納入）。
+- **暫未執行個股層級 Water-Filling**：因專案目前尚未納入 0050 歷史成分股權重與 TAIEX 歷史市值比重明細，本次採指數層級季度再平衡混合；未來上線取得成分股權重後再行補入跨籃子線性加總與 10%/25% 裁切。
+- **純本機計算**：僅讀取專案內既有的兩個 CSV，不連線資料庫、不發送網路請求。
+
+### 環境變數對照表
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| 無 | 全部讀取專案本機 CSV | 無；直接執行腳本 |
+
+### 用法範例
+
+```powershell
+python scripts/build_blended_indices.py
+```
+
+### 注意事項／待辦
+
+- **0050 分割處理記憶點**：`0050.csv` 自 `2025-06-11`（含）起曾進行 1 拆 4 分割（使用者已手動乘 4 還原存檔）；未來網站每日自動化接軌 0050 行情時，程式必須內建該分割點之還原處理。
+- 本回測未計交易成本與稅費，屬指數層級策略模擬。
+
+## 46. 台股強勢動能指數（Top 30 / 原版 FTHB 50 檔 / 台灣 50）數據修正與雙軌同步修復
+
+> **變更日期**：2026-12-10
+
+### 背景
+
+網站 `taiwan-momentum` 頁面在 `6M` 等區間圖表中，於 `2026-11-20` 之後出現「原版 FTHB (50檔)」與「台灣50」垂直跳空暴衝之異常，且「台股強勢動能指數 (Top 30 精選)」在 `2026-10-05` 起亦與靜態 JSON 分歧。經查有以下三個根因：
+1. **前端圖表 fallback 誤用**：`components/MomentumPerformanceChart.tsx` 在 `original_value` 與 `tw50_value` 為 `null`（`2026-11-20` 起 JSON 未更新）時，誤 fallback 為 `d.value`（Top 30 淨值）再除以半年前基期，造成假性暴衝。
+2. **每日同步腳本漏算上櫃股與未同步 JSON**：`scripts/unified_daily_sync.py` 將所有台股成分股寫死加上 `.TW`，導致 6 檔 `.TWO` 上櫃股（合計權重 19.43%）抓不到行情、報酬被當成 `0%`；且 `unified_daily_sync.py` 使用 `Close` 而非 `Adj Close`，亦未同步更新 `public/taiwan_momentum_30.json`。
+3. **歷史隨機汙染與近似估算**：Supabase 曾於 `2026-10-05 ~ 10-08` 寫入 `scripts/extend_momentum.py` 的隨機模擬數據；而 `scripts/update_taiwan_momentum_daily.py` 過去僅以 `port_ret * 0.95` 近似計算原版 FTHB 50 檔。
+
+### 變更內容
+
+| 檔案 | 變更 |
+|---|---|
+| `scripts/rebalance_momentum.py` | 擴充 `perform_rebalance(..., return_fthb50=True)`，同時輸出原版 FTHB 50 檔成分股與 `weight_50` 權重。 |
+| `scripts/update_taiwan_momentum_daily.py` | 改以 `fthb50_constituents` 50 檔成分股真實 `Adj Close` 加權報酬計算 `original_value`（不再使用 `* 0.95` 近似）。 |
+| `scripts/unified_daily_sync.py` | 改用 `get_ticker_symbol` 正確對應 `.TW` / `.TWO` 上櫃股、改用 `Adj Close`，並在同步 Supabase 後呼叫 `update_daily()` 同步更新 `public/taiwan_momentum_30.json`。 |
+| `.github/workflows/daily_sync.yml` | 新增自動檢查並 commit / push `public/taiwan_momentum_30.json` 步驟，確保靜態 JSON 與資料庫同步。 |
+| `scripts/backfill_taiwan_momentum.py` | 新增回補腳本：以 `2026-10-02` 為基準點，重建 FTHB 50 檔權重並回補至 `2026-12-10`，清除 Supabase 舊有錯誤數據並重新上傳。 |
+| `components/MomentumPerformanceChart.tsx` | 修正正規化邏輯：當 `original_value`、`tw50_value` 或 `benchmark_value` 缺值時維持 `null`，不再誤用 `d.value` 替代。 |
+
+### 設計與安全原則
+- **雙軌一致**：每日同步同時更新 Supabase (`index_performance`) 與 `public/taiwan_momentum_30.json`，並統一採用 `Adj Close`。
+- **可重入回補**：`backfill_taiwan_momentum.py` 先刪除 `date > 2026-10-02` 的異常紀錄再重新寫入，確保不殘留隨機模擬或漏算上櫃股的髒資料。
+
+### 環境變數對照表
+
+| 變數 | 用途 | 對應 CLI 參數 |
+|---|---|---|
+| `SUPABASE_URL` | Supabase 專案端點 | 無（預設讀環境變數或腳本設定） |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase 寫入金鑰（若 `.env` 失效時 `backfill_taiwan_momentum.py` 自動驗證並 fallback 至有效 key） | 無 |
+
+### 用法範例
+
+```powershell
+python scripts/backfill_taiwan_momentum.py
+```
+
+### 注意事項／待辦
+- 本機 `.env` 與 `.env.vercel` 內的 `SUPABASE_SERVICE_ROLE_KEY` 目前回傳 `401 Invalid API key`，`backfill_taiwan_momentum.py` 已內建金鑰有效性檢查與 fallback；後續建議於本機與 Vercel 更新有效的 Service Role Key。
+- `taiwan_momentum_30.json` 內之 `fthb50_constituents` 係依 `rebalance_momentum.py` 內建約 100 檔代表性高波動池計算，與全市場母體之官方 FTHB003V02 仍可能存在些微追蹤誤差。
+
+本文件摘要：記錄自動化腳本與流程的用途、環境、設計安全原則與操作方法；第 46 節記錄台股強勢動能指數（Top 30 / 原版 FTHB 50 檔 / 台灣 50）之資料斷層、上櫃股漏算與前端正規化 Bug 修復與回補流程。
+

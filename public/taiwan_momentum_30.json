@@ -17234,293 +17234,730 @@
     },
     {
       "date": "2026-10-05",
-      "value": 13.9635,
-      "value_post": 13.7837,
-      "original_value": 10.4895,
-      "benchmark_value": 6.3437,
+      "value": 14.556,
+      "value_post": 14.3686,
+      "original_value": 10.8115,
+      "benchmark_value": 6.5055,
       "tw50_value": 8.086,
-      "change_percent": 0.0
+      "change_percent": 4.24
     },
     {
       "date": "2026-10-06",
-      "value": 13.9348,
-      "value_post": 13.7554,
-      "original_value": 10.469,
-      "benchmark_value": 6.3452,
-      "tw50_value": 8.0895,
-      "change_percent": -0.21
+      "value": 14.5574,
+      "value_post": 14.37,
+      "original_value": 10.8418,
+      "benchmark_value": 6.5199,
+      "tw50_value": 8.1243,
+      "change_percent": 0.01
     },
     {
       "date": "2026-10-07",
-      "value": 13.792,
-      "value_post": 13.6144,
-      "original_value": 10.3671,
-      "benchmark_value": 6.3431,
-      "tw50_value": 8.0965,
+      "value": 14.4082,
+      "value_post": 14.2227,
+      "original_value": 10.8279,
+      "benchmark_value": 6.5178,
+      "tw50_value": 8.0929,
       "change_percent": -1.03
     },
     {
       "date": "2026-10-08",
-      "value": 13.6915,
-      "value_post": 13.5151,
-      "original_value": 10.2953,
-      "benchmark_value": 6.2803,
-      "tw50_value": 7.9888,
+      "value": 14.3032,
+      "value_post": 14.119,
+      "original_value": 10.7551,
+      "benchmark_value": 6.4533,
+      "tw50_value": 8.0162,
       "change_percent": -0.73
     },
     {
       "date": "2026-10-12",
-      "value": 13.658,
-      "value_post": 13.4821,
-      "original_value": 10.2714,
-      "benchmark_value": 6.2788,
-      "tw50_value": 7.9784,
+      "value": 14.2682,
+      "value_post": 14.0845,
+      "original_value": 10.7165,
+      "benchmark_value": 6.4518,
+      "tw50_value": 8.0058,
       "change_percent": -0.24
     },
     {
       "date": "2026-10-13",
-      "value": 13.0285,
-      "value_post": 12.8607,
-      "original_value": 9.8216,
-      "benchmark_value": 6.1565,
-      "tw50_value": 7.8116,
+      "value": 13.6106,
+      "value_post": 13.4353,
+      "original_value": 10.2577,
+      "benchmark_value": 6.3261,
+      "tw50_value": 7.8384,
       "change_percent": -4.61
     },
     {
       "date": "2026-10-14",
-      "value": 13.2241,
-      "value_post": 13.0537,
-      "original_value": 9.9617,
-      "benchmark_value": 6.1927,
-      "tw50_value": 7.8533,
+      "value": 13.8149,
+      "value_post": 13.637,
+      "original_value": 10.4139,
+      "benchmark_value": 6.3633,
+      "tw50_value": 7.8802,
       "change_percent": 1.5
     },
     {
       "date": "2026-10-15",
-      "value": 12.273,
-      "value_post": 12.1148,
-      "original_value": 9.281,
-      "benchmark_value": 5.9818,
-      "tw50_value": 7.5683,
+      "value": 12.8212,
+      "value_post": 12.6561,
+      "original_value": 9.6911,
+      "benchmark_value": 6.1466,
+      "tw50_value": 7.5943,
       "change_percent": -7.19
     },
     {
       "date": "2026-10-16",
-      "value": 12.4303,
-      "value_post": 12.2702,
-      "original_value": 9.3941,
-      "benchmark_value": 5.9998,
-      "tw50_value": 7.5753,
+      "value": 12.9856,
+      "value_post": 12.8184,
+      "original_value": 9.7959,
+      "benchmark_value": 6.1651,
+      "tw50_value": 7.6013,
       "change_percent": 1.28
     },
     {
       "date": "2026-10-19",
-      "value": 12.3439,
-      "value_post": 12.1849,
-      "original_value": 9.3321,
-      "benchmark_value": 5.963,
-      "tw50_value": 7.5162,
+      "value": 12.8954,
+      "value_post": 12.7293,
+      "original_value": 9.6515,
+      "benchmark_value": 6.1273,
+      "tw50_value": 7.542,
       "change_percent": -0.7
     },
     {
       "date": "2026-10-20",
-      "value": 12.0638,
-      "value_post": 11.9084,
-      "original_value": 9.1309,
-      "benchmark_value": 5.8956,
-      "tw50_value": 7.4537,
+      "value": 12.6028,
+      "value_post": 12.4405,
+      "original_value": 9.4788,
+      "benchmark_value": 6.0581,
+      "tw50_value": 7.4793,
       "change_percent": -2.27
     },
     {
       "date": "2026-10-21",
-      "value": 12.2832,
-      "value_post": 12.1249,
-      "original_value": 9.2886,
-      "benchmark_value": 5.9714,
-      "tw50_value": 7.5162,
+      "value": 12.8319,
+      "value_post": 12.6667,
+      "original_value": 9.7237,
+      "benchmark_value": 6.1359,
+      "tw50_value": 7.542,
       "change_percent": 1.82
     },
     {
       "date": "2026-10-22",
-      "value": 11.8789,
-      "value_post": 11.7259,
-      "original_value": 8.9982,
-      "benchmark_value": 5.8636,
-      "tw50_value": 7.4293,
+      "value": 12.4096,
+      "value_post": 12.2498,
+      "original_value": 9.3459,
+      "benchmark_value": 6.0251,
+      "tw50_value": 7.4549,
       "change_percent": -3.29
     },
     {
       "date": "2026-10-23",
-      "value": 11.8789,
-      "value_post": 11.7259,
-      "original_value": 8.9982,
-      "benchmark_value": 5.8636,
-      "tw50_value": 7.4293,
+      "value": 12.4096,
+      "value_post": 12.2498,
+      "original_value": 9.3459,
+      "benchmark_value": 6.0251,
+      "tw50_value": 7.4549,
       "change_percent": 0.0
     },
     {
       "date": "2026-10-27",
-      "value": 11.7729,
-      "value_post": 11.6212,
-      "original_value": 8.9219,
-      "benchmark_value": 5.8706,
-      "tw50_value": 7.4085,
+      "value": 12.2989,
+      "value_post": 12.1405,
+      "original_value": 9.3174,
+      "benchmark_value": 6.0323,
+      "tw50_value": 7.4339,
       "change_percent": -0.89
     },
     {
       "date": "2026-10-28",
-      "value": 12.4122,
-      "value_post": 12.2523,
-      "original_value": 9.3822,
-      "benchmark_value": 5.9902,
-      "tw50_value": 7.551,
+      "value": 12.9667,
+      "value_post": 12.7997,
+      "original_value": 9.7788,
+      "benchmark_value": 6.1552,
+      "tw50_value": 7.5769,
       "change_percent": 5.43
     },
     {
       "date": "2026-10-29",
-      "value": 12.0516,
-      "value_post": 11.8964,
-      "original_value": 9.1232,
-      "benchmark_value": 5.9052,
-      "tw50_value": 7.4537,
+      "value": 12.59,
+      "value_post": 12.4279,
+      "original_value": 9.5352,
+      "benchmark_value": 6.0679,
+      "tw50_value": 7.4793,
       "change_percent": -2.9
     },
     {
       "date": "2026-10-30",
-      "value": 11.4209,
-      "value_post": 11.2737,
-      "original_value": 8.6696,
-      "benchmark_value": 5.7579,
-      "tw50_value": 7.2938,
+      "value": 11.9311,
+      "value_post": 11.7775,
+      "original_value": 9.0437,
+      "benchmark_value": 5.9166,
+      "tw50_value": 7.3189,
       "change_percent": -5.23
     },
     {
       "date": "2026-11-02",
-      "value": 11.3452,
-      "value_post": 11.199,
-      "original_value": 8.615,
-      "benchmark_value": 5.7208,
-      "tw50_value": 7.2347,
+      "value": 11.852,
+      "value_post": 11.6994,
+      "original_value": 9.0152,
+      "benchmark_value": 5.8784,
+      "tw50_value": 7.2596,
       "change_percent": -0.66
     },
     {
       "date": "2026-11-03",
-      "value": 10.4557,
-      "value_post": 10.321,
-      "original_value": 7.9734,
-      "benchmark_value": 5.5154,
-      "tw50_value": 6.9915,
+      "value": 10.9228,
+      "value_post": 10.7822,
+      "original_value": 8.333,
+      "benchmark_value": 5.6674,
+      "tw50_value": 7.0155,
       "change_percent": -7.84
     },
     {
       "date": "2026-11-04",
-      "value": 10.355,
-      "value_post": 10.2216,
-      "original_value": 7.9004,
-      "benchmark_value": 5.4697,
-      "tw50_value": 6.9394,
+      "value": 10.8176,
+      "value_post": 10.6783,
+      "original_value": 8.2782,
+      "benchmark_value": 5.6204,
+      "tw50_value": 6.9632,
       "change_percent": -0.96
     },
     {
       "date": "2026-11-05",
-      "value": 9.4583,
-      "value_post": 9.3364,
-      "original_value": 7.2505,
-      "benchmark_value": 5.2947,
-      "tw50_value": 6.7517,
+      "value": 9.8808,
+      "value_post": 9.7536,
+      "original_value": 7.5851,
+      "benchmark_value": 5.4406,
+      "tw50_value": 6.7749,
       "change_percent": -8.66
     },
     {
       "date": "2026-11-06",
-      "value": 8.8094,
-      "value_post": 8.6959,
-      "original_value": 6.7779,
-      "benchmark_value": 5.0562,
-      "tw50_value": 6.4286,
+      "value": 9.203,
+      "value_post": 9.0845,
+      "original_value": 7.0641,
+      "benchmark_value": 5.1955,
+      "tw50_value": 6.4506,
       "change_percent": -6.86
     },
     {
       "date": "2026-11-09",
-      "value": 9.4706,
-      "value_post": 9.3486,
-      "original_value": 7.2612,
-      "benchmark_value": 5.3058,
-      "tw50_value": 6.7726,
+      "value": 9.8937,
+      "value_post": 9.7663,
+      "original_value": 7.6276,
+      "benchmark_value": 5.452,
+      "tw50_value": 6.7958,
       "change_percent": 7.51
     },
     {
       "date": "2026-11-10",
-      "value": 10.0126,
-      "value_post": 9.8836,
-      "original_value": 7.656,
-      "benchmark_value": 5.4396,
-      "tw50_value": 6.929,
+      "value": 10.4599,
+      "value_post": 10.3252,
+      "original_value": 7.9977,
+      "benchmark_value": 5.5894,
+      "tw50_value": 6.9527,
       "change_percent": 5.72
     },
     {
       "date": "2026-11-11",
-      "value": 10.4344,
-      "value_post": 10.3,
-      "original_value": 7.9624,
-      "benchmark_value": 5.6364,
-      "tw50_value": 7.1722,
+      "value": 10.9005,
+      "value_post": 10.7602,
+      "original_value": 8.311,
+      "benchmark_value": 5.7916,
+      "tw50_value": 7.1968,
       "change_percent": 4.21
     },
     {
       "date": "2026-11-12",
-      "value": 9.9266,
-      "value_post": 9.7987,
-      "original_value": 7.5943,
-      "benchmark_value": 5.488,
-      "tw50_value": 7.0158,
+      "value": 10.3701,
+      "value_post": 10.2365,
+      "original_value": 7.9311,
+      "benchmark_value": 5.6391,
+      "tw50_value": 7.0399,
       "change_percent": -4.87
     },
     {
       "date": "2026-11-13",
-      "value": 10.1129,
-      "value_post": 9.9826,
-      "original_value": 7.7297,
-      "benchmark_value": 5.5622,
-      "tw50_value": 7.1235,
+      "value": 10.5647,
+      "value_post": 10.4286,
+      "original_value": 8.1308,
+      "benchmark_value": 5.7155,
+      "tw50_value": 7.148,
       "change_percent": 1.88
     },
     {
       "date": "2026-11-16",
-      "value": 9.1842,
-      "value_post": 9.0659,
-      "original_value": 7.0554,
-      "benchmark_value": 5.2266,
-      "tw50_value": 6.7031,
+      "value": 9.5945,
+      "value_post": 9.471,
+      "original_value": 7.4122,
+      "benchmark_value": 5.3706,
+      "tw50_value": 6.7261,
       "change_percent": -9.18
     },
     {
       "date": "2026-11-17",
-      "value": 8.6613,
-      "value_post": 8.5497,
-      "original_value": 6.6737,
-      "benchmark_value": 5.1059,
-      "tw50_value": 6.5328,
+      "value": 9.0482,
+      "value_post": 8.9317,
+      "original_value": 7.039,
+      "benchmark_value": 5.2466,
+      "tw50_value": 6.5552,
       "change_percent": -5.69
     },
     {
       "date": "2026-11-18",
-      "value": 8.7738,
-      "value_post": 8.6608,
-      "original_value": 6.7561,
-      "benchmark_value": 5.119,
-      "tw50_value": 6.5398,
+      "value": 9.1658,
+      "value_post": 9.0478,
+      "original_value": 7.1347,
+      "benchmark_value": 5.26,
+      "tw50_value": 6.5622,
       "change_percent": 1.3
     },
     {
       "date": "2026-11-19",
-      "value": 8.0442,
-      "value_post": 7.9406,
-      "original_value": 6.2224,
-      "benchmark_value": 4.8938,
-      "tw50_value": 6.2687,
+      "value": 8.4036,
+      "value_post": 8.2954,
+      "original_value": 6.5552,
+      "benchmark_value": 5.0287,
+      "tw50_value": 6.2903,
       "change_percent": -8.32
+    },
+    {
+      "date": "2026-11-20",
+      "value": 7.6114,
+      "value_post": 7.5134,
+      "original_value": 5.9371,
+      "benchmark_value": 4.7154,
+      "tw50_value": 5.8893,
+      "change_percent": -9.43
+    },
+    {
+      "date": "2026-11-23",
+      "value": 8.0645,
+      "value_post": 7.9606,
+      "original_value": 6.2125,
+      "benchmark_value": 4.8173,
+      "tw50_value": 6.0671,
+      "change_percent": 5.95
+    },
+    {
+      "date": "2026-11-24",
+      "value": 8.8568,
+      "value_post": 8.7427,
+      "original_value": 6.824,
+      "benchmark_value": 5.2505,
+      "tw50_value": 6.6738,
+      "change_percent": 9.82
+    },
+    {
+      "date": "2026-11-25",
+      "value": 8.3822,
+      "value_post": 8.2743,
+      "original_value": 6.4021,
+      "benchmark_value": 4.9984,
+      "tw50_value": 6.2972,
+      "change_percent": -5.36
+    },
+    {
+      "date": "2026-11-26",
+      "value": 9.0249,
+      "value_post": 8.9087,
+      "original_value": 6.8761,
+      "benchmark_value": 5.1235,
+      "tw50_value": 6.4751,
+      "change_percent": 7.67
+    },
+    {
+      "date": "2026-11-27",
+      "value": 8.9112,
+      "value_post": 8.7965,
+      "original_value": 6.8211,
+      "benchmark_value": 5.144,
+      "tw50_value": 6.4437,
+      "change_percent": -1.26
+    },
+    {
+      "date": "2026-11-30",
+      "value": 9.6359,
+      "value_post": 9.5118,
+      "original_value": 7.3469,
+      "benchmark_value": 5.381,
+      "tw50_value": 6.7575,
+      "change_percent": 8.13
+    },
+    {
+      "date": "2026-12-01",
+      "value": 10.0923,
+      "value_post": 9.9624,
+      "original_value": 7.6801,
+      "benchmark_value": 5.4361,
+      "tw50_value": 6.8272,
+      "change_percent": 4.74
+    },
+    {
+      "date": "2026-12-02",
+      "value": 9.8129,
+      "value_post": 9.6865,
+      "original_value": 7.483,
+      "benchmark_value": 5.3984,
+      "tw50_value": 6.7854,
+      "change_percent": -2.77
+    },
+    {
+      "date": "2026-12-03",
+      "value": 10.4161,
+      "value_post": 10.2819,
+      "original_value": 7.9159,
+      "benchmark_value": 5.5019,
+      "tw50_value": 6.9179,
+      "change_percent": 6.15
+    },
+    {
+      "date": "2026-12-04",
+      "value": 10.0785,
+      "value_post": 9.9487,
+      "original_value": 7.648,
+      "benchmark_value": 5.3606,
+      "tw50_value": 6.7226,
+      "change_percent": -3.24
+    },
+    {
+      "date": "2026-12-07",
+      "value": 9.3585,
+      "value_post": 9.238,
+      "original_value": 7.131,
+      "benchmark_value": 5.0888,
+      "tw50_value": 6.3914,
+      "change_percent": -7.14
+    },
+    {
+      "date": "2026-12-08",
+      "value": 9.2585,
+      "value_post": 9.1393,
+      "original_value": 7.1308,
+      "benchmark_value": 5.1006,
+      "tw50_value": 6.367,
+      "change_percent": -1.07
+    },
+    {
+      "date": "2026-12-09",
+      "value": 9.1342,
+      "value_post": 9.0166,
+      "original_value": 7.0209,
+      "benchmark_value": 5.0557,
+      "tw50_value": 6.3077,
+      "change_percent": -1.34
+    },
+    {
+      "date": "2026-12-10",
+      "value": 9.2522,
+      "value_post": 9.1331,
+      "original_value": 7.1368,
+      "benchmark_value": 5.088,
+      "tw50_value": 6.353,
+      "change_percent": 1.29
     }
   ],
   "last_rebalance_term": "2026-06",
-  "rebalance_history": []
+  "rebalance_history": [],
+  "fthb50_constituents": [
+    {
+      "symbol": "2330",
+      "name": "台積電",
+      "weight": 3.5653,
+      "market": "上市"
+    },
+    {
+      "symbol": "2408",
+      "name": "南亞科",
+      "weight": 3.4586,
+      "market": "上市"
+    },
+    {
+      "symbol": "2344",
+      "name": "華邦電",
+      "weight": 2.8242,
+      "market": "上市"
+    },
+    {
+      "symbol": "2454",
+      "name": "聯發科",
+      "weight": 2.8209,
+      "market": "上市"
+    },
+    {
+      "symbol": "3037",
+      "name": "欣興",
+      "weight": 2.7964,
+      "market": "上市"
+    },
+    {
+      "symbol": "2308",
+      "name": "台達電",
+      "weight": 2.7052,
+      "market": "上市"
+    },
+    {
+      "symbol": "2337",
+      "name": "旺宏",
+      "weight": 2.6712,
+      "market": "上市"
+    },
+    {
+      "symbol": "8299",
+      "name": "群聯",
+      "weight": 2.6059,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3711",
+      "name": "日月光投控",
+      "weight": 2.4844,
+      "market": "上市"
+    },
+    {
+      "symbol": "2383",
+      "name": "台光電",
+      "weight": 2.4459,
+      "market": "上市"
+    },
+    {
+      "symbol": "3189",
+      "name": "景碩",
+      "weight": 2.393,
+      "market": "上市"
+    },
+    {
+      "symbol": "3481",
+      "name": "群創",
+      "weight": 2.368,
+      "market": "上市"
+    },
+    {
+      "symbol": "2327",
+      "name": "國巨*",
+      "weight": 2.3462,
+      "market": "上市"
+    },
+    {
+      "symbol": "6274",
+      "name": "台燿",
+      "weight": 2.3458,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3443",
+      "name": "創意",
+      "weight": 2.2787,
+      "market": "上市"
+    },
+    {
+      "symbol": "2449",
+      "name": "京元電子",
+      "weight": 2.1885,
+      "market": "上市"
+    },
+    {
+      "symbol": "2345",
+      "name": "智邦",
+      "weight": 2.1377,
+      "market": "上市"
+    },
+    {
+      "symbol": "8046",
+      "name": "南電",
+      "weight": 2.1185,
+      "market": "上市"
+    },
+    {
+      "symbol": "2313",
+      "name": "華通",
+      "weight": 2.0831,
+      "market": "上市"
+    },
+    {
+      "symbol": "3661",
+      "name": "世芯-KY",
+      "weight": 2.0348,
+      "market": "上市"
+    },
+    {
+      "symbol": "3105",
+      "name": "穩懋",
+      "weight": 2.0315,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "2360",
+      "name": "致茂",
+      "weight": 2.0088,
+      "market": "上市"
+    },
+    {
+      "symbol": "6213",
+      "name": "聯茂",
+      "weight": 1.9842,
+      "market": "上市"
+    },
+    {
+      "symbol": "2368",
+      "name": "金像電",
+      "weight": 1.9725,
+      "market": "上市"
+    },
+    {
+      "symbol": "6239",
+      "name": "力成",
+      "weight": 1.9488,
+      "market": "上市"
+    },
+    {
+      "symbol": "2301",
+      "name": "光寶科",
+      "weight": 1.9066,
+      "market": "上市"
+    },
+    {
+      "symbol": "3532",
+      "name": "台勝科",
+      "weight": 1.8079,
+      "market": "上市"
+    },
+    {
+      "symbol": "6488",
+      "name": "環球晶",
+      "weight": 1.7911,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3017",
+      "name": "奇鋐",
+      "weight": 1.7622,
+      "market": "上市"
+    },
+    {
+      "symbol": "2492",
+      "name": "華新科",
+      "weight": 1.7485,
+      "market": "上市"
+    },
+    {
+      "symbol": "6669",
+      "name": "緯穎",
+      "weight": 1.7009,
+      "market": "上市"
+    },
+    {
+      "symbol": "3529",
+      "name": "力旺",
+      "weight": 1.6972,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3533",
+      "name": "嘉澤",
+      "weight": 1.6756,
+      "market": "上市"
+    },
+    {
+      "symbol": "3324",
+      "name": "雙鴻",
+      "weight": 1.6489,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "5347",
+      "name": "世界",
+      "weight": 1.611,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3374",
+      "name": "精材",
+      "weight": 1.5786,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "5274",
+      "name": "信驊",
+      "weight": 1.5784,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "6285",
+      "name": "啟碁",
+      "weight": 1.5702,
+      "market": "上市"
+    },
+    {
+      "symbol": "6789",
+      "name": "采鈺",
+      "weight": 1.5498,
+      "market": "上市"
+    },
+    {
+      "symbol": "6223",
+      "name": "旺矽",
+      "weight": 1.5429,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "5483",
+      "name": "中美晶",
+      "weight": 1.5095,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "4919",
+      "name": "新唐",
+      "weight": 1.5071,
+      "market": "上市"
+    },
+    {
+      "symbol": "1605",
+      "name": "華新",
+      "weight": 1.4945,
+      "market": "上市"
+    },
+    {
+      "symbol": "6531",
+      "name": "愛普*",
+      "weight": 1.4875,
+      "market": "上市"
+    },
+    {
+      "symbol": "3653",
+      "name": "健策",
+      "weight": 1.435,
+      "market": "上市"
+    },
+    {
+      "symbol": "1519",
+      "name": "華城",
+      "weight": 1.3725,
+      "market": "上市"
+    },
+    {
+      "symbol": "5269",
+      "name": "祥碩",
+      "weight": 1.368,
+      "market": "上市"
+    },
+    {
+      "symbol": "2059",
+      "name": "川湖",
+      "weight": 1.3633,
+      "market": "上市"
+    },
+    {
+      "symbol": "3707",
+      "name": "漢磊",
+      "weight": 1.3473,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "1503",
+      "name": "士電",
+      "weight": 1.3276,
+      "market": "上市"
+    }
+  ]
 }
