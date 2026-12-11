@@ -17654,6 +17654,15 @@
       "benchmark_value": 5.088,
       "tw50_value": 6.353,
       "change_percent": 1.29
+    },
+    {
+      "date": "2026-12-11",
+      "value": 8.4896,
+      "value_post": 8.3803,
+      "original_value": 6.5837,
+      "benchmark_value": 4.8849,
+      "tw50_value": 6.1001,
+      "change_percent": -8.24
     }
   ],
   "last_rebalance_term": "2026-06",
