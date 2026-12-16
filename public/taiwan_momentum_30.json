@@ -11,213 +11,213 @@
   },
   "constituents": [
     {
-      "symbol": "2308",
-      "name": "台達電",
-      "weight": 5.51,
-      "momentum_126d": "121.3%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2383",
-      "name": "台光電",
-      "weight": 5.44,
-      "momentum_126d": "247.8%",
-      "market": "上市"
-    },
-    {
-      "symbol": "3711",
-      "name": "日月光投控",
-      "weight": 5.41,
-      "momentum_126d": "157.6%",
-      "market": "上市"
-    },
-    {
-      "symbol": "3037",
-      "name": "欣興",
-      "weight": 5.16,
-      "momentum_126d": "359.5%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2454",
-      "name": "聯發科",
-      "weight": 4.81,
-      "momentum_126d": "219.0%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2345",
-      "name": "智邦",
-      "weight": 4.6,
-      "momentum_126d": "152.0%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2360",
-      "name": "致茂",
-      "weight": 4.49,
-      "momentum_126d": "182.5%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2408",
-      "name": "南亞科",
-      "weight": 4.47,
-      "momentum_126d": "185.6%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2330",
-      "name": "台積電",
-      "weight": 4.42,
-      "momentum_126d": "64.9%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2327",
-      "name": "國巨*",
-      "weight": 4.36,
-      "momentum_126d": "318.2%",
-      "market": "上市"
-    },
-    {
-      "symbol": "6274",
-      "name": "台燿",
-      "weight": 4.19,
-      "momentum_126d": "300.8%",
-      "market": "上櫃"
-    },
-    {
-      "symbol": "8299",
-      "name": "群聯",
-      "weight": 3.98,
-      "momentum_126d": "116.9%",
-      "market": "上櫃"
-    },
-    {
-      "symbol": "2344",
-      "name": "華邦電",
-      "weight": 3.97,
-      "momentum_126d": "223.7%",
-      "market": "上市"
-    },
-    {
-      "symbol": "3017",
-      "name": "奇鋐",
-      "weight": 3.56,
-      "momentum_126d": "70.8%",
-      "market": "上市"
-    },
-    {
-      "symbol": "3443",
-      "name": "創意",
-      "weight": 3.53,
-      "momentum_126d": "129.6%",
-      "market": "上市"
-    },
-    {
-      "symbol": "5274",
-      "name": "信驊",
-      "weight": 3.52,
-      "momentum_126d": "181.4%",
-      "market": "上櫃"
-    },
-    {
-      "symbol": "2368",
-      "name": "金像電",
-      "weight": 3.43,
-      "momentum_126d": "129.9%",
-      "market": "上市"
-    },
-    {
-      "symbol": "6223",
-      "name": "旺矽",
-      "weight": 3.19,
-      "momentum_126d": "187.9%",
-      "market": "上櫃"
-    },
-    {
-      "symbol": "3189",
-      "name": "景碩",
-      "weight": 3.0,
-      "momentum_126d": "349.7%",
-      "market": "上市"
-    },
-    {
-      "symbol": "2337",
-      "name": "旺宏",
-      "weight": 2.95,
-      "momentum_126d": "376.4%",
-      "market": "上市"
-    },
-    {
-      "symbol": "6488",
-      "name": "環球晶",
-      "weight": 2.34,
-      "momentum_126d": "188.2%",
-      "market": "上櫃"
-    },
-    {
-      "symbol": "3529",
-      "name": "力旺",
-      "weight": 2.21,
-      "momentum_126d": "58.1%",
-      "market": "上櫃"
-    },
-    {
-      "symbol": "4958",
-      "name": "臻鼎-KY",
-      "weight": 2.18,
-      "momentum_126d": "336.2%",
+      "symbol": "6213",
+      "name": "聯茂",
+      "weight": 3.25,
+      "momentum_126d": "+71.3%",
       "market": "上市"
     },
     {
       "symbol": "2059",
       "name": "川湖",
-      "weight": 2.09,
-      "momentum_126d": "91.3%",
+      "weight": 2.43,
+      "momentum_126d": "+61.8%",
       "market": "上市"
     },
     {
-      "symbol": "3533",
-      "name": "嘉澤",
-      "weight": 2.04,
-      "momentum_126d": "81.1%",
+      "symbol": "3374",
+      "name": "精材",
+      "weight": 3.24,
+      "momentum_126d": "+42.2%",
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3443",
+      "name": "創意",
+      "weight": 3.89,
+      "momentum_126d": "+21.9%",
+      "market": "上市"
+    },
+    {
+      "symbol": "3017",
+      "name": "奇鋐",
+      "weight": 3.16,
+      "momentum_126d": "+17.1%",
+      "market": "上市"
+    },
+    {
+      "symbol": "2408",
+      "name": "南亞科",
+      "weight": 3.91,
+      "momentum_126d": "+4.5%",
+      "market": "上市"
+    },
+    {
+      "symbol": "6526",
+      "name": "達發",
+      "weight": 2.46,
+      "momentum_126d": "+3.8%",
+      "market": "上市"
+    },
+    {
+      "symbol": "6805",
+      "name": "富世達",
+      "weight": 2.73,
+      "momentum_126d": "+0.8%",
+      "market": "上市"
+    },
+    {
+      "symbol": "2330",
+      "name": "台積電",
+      "weight": 7.87,
+      "momentum_126d": "-0.7%",
+      "market": "上市"
+    },
+    {
+      "symbol": "3105",
+      "name": "穩懋",
+      "weight": 3.83,
+      "momentum_126d": "-7.5%",
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3661",
+      "name": "世芯-KY",
+      "weight": 3.34,
+      "momentum_126d": "-8.1%",
+      "market": "上市"
+    },
+    {
+      "symbol": "2301",
+      "name": "光寶科",
+      "weight": 2.52,
+      "momentum_126d": "-8.7%",
+      "market": "上市"
+    },
+    {
+      "symbol": "2454",
+      "name": "聯發科",
+      "weight": 5.75,
+      "momentum_126d": "-9.4%",
+      "market": "上市"
+    },
+    {
+      "symbol": "3711",
+      "name": "日月光投控",
+      "weight": 3.53,
+      "momentum_126d": "-10.2%",
       "market": "上市"
     },
     {
       "symbol": "8046",
       "name": "南電",
-      "weight": 1.67,
-      "momentum_126d": "227.8%",
+      "weight": 3.28,
+      "momentum_126d": "-12.1%",
       "market": "上市"
     },
     {
-      "symbol": "6213",
-      "name": "聯茂",
-      "weight": 1.55,
-      "momentum_126d": "146.5%",
+      "symbol": "3189",
+      "name": "景碩",
+      "weight": 3.68,
+      "momentum_126d": "-15.0%",
       "market": "上市"
     },
     {
-      "symbol": "6415",
-      "name": "矽力*-KY",
-      "weight": 1.23,
-      "momentum_126d": "181.5%",
+      "symbol": "6278",
+      "name": "台表科",
+      "weight": 2.63,
+      "momentum_126d": "-17.3%",
       "market": "上市"
     },
     {
-      "symbol": "6789",
-      "name": "采鈺",
-      "weight": 0.64,
-      "momentum_126d": "84.3%",
+      "symbol": "5347",
+      "name": "世界",
+      "weight": 2.42,
+      "momentum_126d": "-20.4%",
+      "market": "上櫃"
+    },
+    {
+      "symbol": "2344",
+      "name": "華邦電",
+      "weight": 3.24,
+      "momentum_126d": "-20.8%",
+      "market": "上市"
+    },
+    {
+      "symbol": "2383",
+      "name": "台光電",
+      "weight": 3.64,
+      "momentum_126d": "-21.6%",
+      "market": "上市"
+    },
+    {
+      "symbol": "4958",
+      "name": "臻鼎-KY",
+      "weight": 3.27,
+      "momentum_126d": "-21.6%",
+      "market": "上市"
+    },
+    {
+      "symbol": "2313",
+      "name": "華通",
+      "weight": 2.84,
+      "momentum_126d": "-21.8%",
+      "market": "上市"
+    },
+    {
+      "symbol": "2368",
+      "name": "金像電",
+      "weight": 3.27,
+      "momentum_126d": "-21.8%",
       "market": "上市"
     },
     {
       "symbol": "2049",
       "name": "上銀",
-      "weight": 0.07,
-      "momentum_126d": "63.2%",
+      "weight": 1.99,
+      "momentum_126d": "-22.4%",
+      "market": "上市"
+    },
+    {
+      "symbol": "3481",
+      "name": "群創",
+      "weight": 2.77,
+      "momentum_126d": "-23.6%",
+      "market": "上市"
+    },
+    {
+      "symbol": "6223",
+      "name": "旺矽",
+      "weight": 2.86,
+      "momentum_126d": "-27.0%",
+      "market": "上櫃"
+    },
+    {
+      "symbol": "6285",
+      "name": "啟碁",
+      "weight": 2.57,
+      "momentum_126d": "-28.9%",
+      "market": "上市"
+    },
+    {
+      "symbol": "8299",
+      "name": "群聯",
+      "weight": 2.94,
+      "momentum_126d": "-29.2%",
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3037",
+      "name": "欣興",
+      "weight": 4.15,
+      "momentum_126d": "-30.7%",
+      "market": "上市"
+    },
+    {
+      "symbol": "3532",
+      "name": "台勝科",
+      "weight": 2.55,
+      "momentum_126d": "-30.9%",
       "market": "上市"
     }
   ],
@@ -17681,309 +17681,352 @@
       "benchmark_value": 4.7909,
       "tw50_value": 6.008,
       "change_percent": -3.54
+    },
+    {
+      "date": "2026-12-16",
+      "value": 8.4368,
+      "value_post": 8.3282,
+      "original_value": 6.5341,
+      "benchmark_value": 4.7355,
+      "tw50_value": 5.9252,
+      "change_percent": 3.76
     }
   ],
-  "last_rebalance_term": "2026-06",
-  "rebalance_history": [],
+  "last_rebalance_term": "2026-12",
+  "rebalance_history": [
+    {
+      "term": "2026-12",
+      "effective_date": "2026-12-16",
+      "retained_count": 18,
+      "added_stocks": [
+        "2301",
+        "2313",
+        "3105",
+        "3374",
+        "3481",
+        "3532",
+        "3661",
+        "5347",
+        "6278",
+        "6285",
+        "6526",
+        "6805"
+      ],
+      "removed_stocks": [
+        "2308",
+        "2327",
+        "2337",
+        "2345",
+        "2360",
+        "3529",
+        "3533",
+        "5274",
+        "6274",
+        "6415",
+        "6488",
+        "6789"
+      ]
+    }
+  ],
   "fthb50_constituents": [
     {
       "symbol": "2330",
       "name": "台積電",
-      "weight": 3.5653,
-      "market": "上市"
-    },
-    {
-      "symbol": "2408",
-      "name": "南亞科",
-      "weight": 3.4586,
-      "market": "上市"
-    },
-    {
-      "symbol": "2344",
-      "name": "華邦電",
-      "weight": 2.8242,
+      "weight": 4.9559,
       "market": "上市"
     },
     {
       "symbol": "2454",
       "name": "聯發科",
-      "weight": 2.8209,
+      "weight": 3.6209,
       "market": "上市"
     },
     {
       "symbol": "3037",
       "name": "欣興",
-      "weight": 2.7964,
+      "weight": 2.6116,
       "market": "上市"
     },
     {
-      "symbol": "2308",
-      "name": "台達電",
-      "weight": 2.7052,
-      "market": "上市"
-    },
-    {
-      "symbol": "2337",
-      "name": "旺宏",
-      "weight": 2.6712,
-      "market": "上市"
-    },
-    {
-      "symbol": "8299",
-      "name": "群聯",
-      "weight": 2.6059,
-      "market": "上櫃"
-    },
-    {
-      "symbol": "3711",
-      "name": "日月光投控",
-      "weight": 2.4844,
-      "market": "上市"
-    },
-    {
-      "symbol": "2383",
-      "name": "台光電",
-      "weight": 2.4459,
-      "market": "上市"
-    },
-    {
-      "symbol": "3189",
-      "name": "景碩",
-      "weight": 2.393,
-      "market": "上市"
-    },
-    {
-      "symbol": "3481",
-      "name": "群創",
-      "weight": 2.368,
+      "symbol": "2408",
+      "name": "南亞科",
+      "weight": 2.4594,
       "market": "上市"
     },
     {
       "symbol": "2327",
       "name": "國巨*",
-      "weight": 2.3462,
+      "weight": 2.4539,
       "market": "上市"
-    },
-    {
-      "symbol": "6274",
-      "name": "台燿",
-      "weight": 2.3458,
-      "market": "上櫃"
     },
     {
       "symbol": "3443",
       "name": "創意",
-      "weight": 2.2787,
+      "weight": 2.4515,
       "market": "上市"
     },
     {
-      "symbol": "2449",
-      "name": "京元電子",
-      "weight": 2.1885,
-      "market": "上市"
-    },
-    {
-      "symbol": "2345",
-      "name": "智邦",
-      "weight": 2.1377,
-      "market": "上市"
-    },
-    {
-      "symbol": "8046",
-      "name": "南電",
-      "weight": 2.1185,
-      "market": "上市"
-    },
-    {
-      "symbol": "2313",
-      "name": "華通",
-      "weight": 2.0831,
-      "market": "上市"
-    },
-    {
-      "symbol": "3661",
-      "name": "世芯-KY",
-      "weight": 2.0348,
+      "symbol": "2308",
+      "name": "台達電",
+      "weight": 2.4217,
       "market": "上市"
     },
     {
       "symbol": "3105",
       "name": "穩懋",
-      "weight": 2.0315,
+      "weight": 2.4102,
       "market": "上櫃"
     },
     {
-      "symbol": "2360",
-      "name": "致茂",
-      "weight": 2.0088,
-      "market": "上市"
-    },
-    {
-      "symbol": "6213",
-      "name": "聯茂",
-      "weight": 1.9842,
-      "market": "上市"
-    },
-    {
-      "symbol": "2368",
-      "name": "金像電",
-      "weight": 1.9725,
-      "market": "上市"
-    },
-    {
-      "symbol": "6239",
-      "name": "力成",
-      "weight": 1.9488,
-      "market": "上市"
-    },
-    {
-      "symbol": "2301",
-      "name": "光寶科",
-      "weight": 1.9066,
-      "market": "上市"
-    },
-    {
-      "symbol": "3532",
-      "name": "台勝科",
-      "weight": 1.8079,
-      "market": "上市"
-    },
-    {
-      "symbol": "6488",
-      "name": "環球晶",
-      "weight": 1.7911,
+      "symbol": "6274",
+      "name": "台燿",
+      "weight": 2.3277,
       "market": "上櫃"
     },
     {
-      "symbol": "3017",
-      "name": "奇鋐",
-      "weight": 1.7622,
+      "symbol": "3189",
+      "name": "景碩",
+      "weight": 2.3173,
+      "market": "上市"
+    },
+    {
+      "symbol": "2383",
+      "name": "台光電",
+      "weight": 2.2901,
+      "market": "上市"
+    },
+    {
+      "symbol": "3711",
+      "name": "日月光投控",
+      "weight": 2.2198,
       "market": "上市"
     },
     {
       "symbol": "2492",
       "name": "華新科",
-      "weight": 1.7485,
+      "weight": 2.1092,
       "market": "上市"
     },
     {
-      "symbol": "6669",
-      "name": "緯穎",
-      "weight": 1.7009,
+      "symbol": "3661",
+      "name": "世芯-KY",
+      "weight": 2.0998,
       "market": "上市"
     },
     {
-      "symbol": "3529",
-      "name": "力旺",
-      "weight": 1.6972,
-      "market": "上櫃"
-    },
-    {
-      "symbol": "3533",
-      "name": "嘉澤",
-      "weight": 1.6756,
+      "symbol": "8046",
+      "name": "南電",
+      "weight": 2.0677,
       "market": "上市"
     },
     {
-      "symbol": "3324",
-      "name": "雙鴻",
-      "weight": 1.6489,
-      "market": "上櫃"
+      "symbol": "2368",
+      "name": "金像電",
+      "weight": 2.0609,
+      "market": "上市"
     },
     {
-      "symbol": "5347",
-      "name": "世界",
-      "weight": 1.611,
-      "market": "上櫃"
+      "symbol": "4958",
+      "name": "臻鼎-KY",
+      "weight": 2.0553,
+      "market": "上市"
+    },
+    {
+      "symbol": "2303",
+      "name": "聯電",
+      "weight": 2.0525,
+      "market": "上市"
+    },
+    {
+      "symbol": "6213",
+      "name": "聯茂",
+      "weight": 2.0476,
+      "market": "上市"
+    },
+    {
+      "symbol": "2344",
+      "name": "華邦電",
+      "weight": 2.0378,
+      "market": "上市"
     },
     {
       "symbol": "3374",
       "name": "精材",
-      "weight": 1.5786,
+      "weight": 2.0374,
       "market": "上櫃"
     },
     {
-      "symbol": "5274",
-      "name": "信驊",
-      "weight": 1.5784,
+      "symbol": "6147",
+      "name": "頎邦",
+      "weight": 1.9932,
       "market": "上櫃"
     },
     {
-      "symbol": "6285",
-      "name": "啟碁",
-      "weight": 1.5702,
+      "symbol": "3017",
+      "name": "奇鋐",
+      "weight": 1.9891,
       "market": "上市"
     },
     {
-      "symbol": "6789",
-      "name": "采鈺",
-      "weight": 1.5498,
-      "market": "上市"
-    },
-    {
-      "symbol": "6223",
-      "name": "旺矽",
-      "weight": 1.5429,
+      "symbol": "6488",
+      "name": "環球晶",
+      "weight": 1.9603,
       "market": "上櫃"
     },
     {
-      "symbol": "5483",
-      "name": "中美晶",
-      "weight": 1.5095,
+      "symbol": "6531",
+      "name": "愛普*",
+      "weight": 1.9242,
+      "market": "上市"
+    },
+    {
+      "symbol": "8299",
+      "name": "群聯",
+      "weight": 1.8522,
       "market": "上櫃"
     },
     {
       "symbol": "4919",
       "name": "新唐",
-      "weight": 1.5071,
+      "weight": 1.8128,
       "market": "上市"
     },
     {
-      "symbol": "1605",
-      "name": "華新",
-      "weight": 1.4945,
+      "symbol": "6223",
+      "name": "旺矽",
+      "weight": 1.7989,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "2313",
+      "name": "華通",
+      "weight": 1.7883,
       "market": "上市"
     },
     {
-      "symbol": "6531",
-      "name": "愛普*",
-      "weight": 1.4875,
+      "symbol": "5274",
+      "name": "信驊",
+      "weight": 1.7765,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "2449",
+      "name": "京元電子",
+      "weight": 1.7741,
       "market": "上市"
     },
     {
-      "symbol": "3653",
-      "name": "健策",
-      "weight": 1.435,
+      "symbol": "2345",
+      "name": "智邦",
+      "weight": 1.7734,
       "market": "上市"
     },
     {
-      "symbol": "1519",
-      "name": "華城",
-      "weight": 1.3725,
+      "symbol": "3481",
+      "name": "群創",
+      "weight": 1.7439,
       "market": "上市"
     },
     {
-      "symbol": "5269",
-      "name": "祥碩",
-      "weight": 1.368,
+      "symbol": "6805",
+      "name": "富世達",
+      "weight": 1.7215,
       "market": "上市"
     },
     {
-      "symbol": "2059",
-      "name": "川湖",
-      "weight": 1.3633,
+      "symbol": "2360",
+      "name": "致茂",
+      "weight": 1.7088,
+      "market": "上市"
+    },
+    {
+      "symbol": "6415",
+      "name": "矽力*-KY",
+      "weight": 1.6965,
+      "market": "上市"
+    },
+    {
+      "symbol": "6278",
+      "name": "台表科",
+      "weight": 1.6545,
+      "market": "上市"
+    },
+    {
+      "symbol": "6789",
+      "name": "采鈺",
+      "weight": 1.6272,
+      "market": "上市"
+    },
+    {
+      "symbol": "6285",
+      "name": "啟碁",
+      "weight": 1.6151,
+      "market": "上市"
+    },
+    {
+      "symbol": "6239",
+      "name": "力成",
+      "weight": 1.609,
+      "market": "上市"
+    },
+    {
+      "symbol": "3532",
+      "name": "台勝科",
+      "weight": 1.6031,
+      "market": "上市"
+    },
+    {
+      "symbol": "2301",
+      "name": "光寶科",
+      "weight": 1.5889,
       "market": "上市"
     },
     {
       "symbol": "3707",
       "name": "漢磊",
-      "weight": 1.3473,
+      "weight": 1.5787,
       "market": "上櫃"
     },
     {
-      "symbol": "1503",
-      "name": "士電",
-      "weight": 1.3276,
+      "symbol": "2337",
+      "name": "旺宏",
+      "weight": 1.5627,
+      "market": "上市"
+    },
+    {
+      "symbol": "6526",
+      "name": "達發",
+      "weight": 1.5465,
+      "market": "上市"
+    },
+    {
+      "symbol": "2059",
+      "name": "川湖",
+      "weight": 1.5265,
+      "market": "上市"
+    },
+    {
+      "symbol": "5347",
+      "name": "世界",
+      "weight": 1.5245,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3529",
+      "name": "力旺",
+      "weight": 1.507,
+      "market": "上櫃"
+    },
+    {
+      "symbol": "3533",
+      "name": "嘉澤",
+      "weight": 1.3845,
+      "market": "上市"
+    },
+    {
+      "symbol": "2049",
+      "name": "上銀",
+      "weight": 1.25,
       "market": "上市"
     }
   ]
