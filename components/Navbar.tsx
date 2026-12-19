@@ -2,7 +2,7 @@
 
 // 2026-12-19 改版導覽：桌面左側 sidebar 系列分組、平板頂部橫向捲動、
 // 手機漢堡抽屜；右上角登入者名稱，未登入顯示登入按鈕。
-// 策略交易前端不顯示（後端保留）；飆股預測與系統管理排最後。
+// 策略交易前端不顯示（後端保留）；飆股預測排最後，系統管理在右上角使用者選單。
 import { useState, useEffect, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { INDEX_CATALOG, NAV_GROUPS } from '@/lib/index-catalog';
@@ -123,7 +123,6 @@ function NavbarContent({ forceActive }: NavbarProps) {
       </div>
       <div className="nav-group nav-group-last">
         <Link href="/alphafalcon" className={`nav-item${isActiveHref('/alphafalcon') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">飆股</span><span className="nav-name">飆股預測</span></Link>
-        <Link href="/system" className={`nav-item${isActiveHref('/system') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">系統</span><span className="nav-name">系統管理</span></Link>
       </div>
     </>
   );
@@ -163,6 +162,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
                       <p className="user-email">{profile?.email || user.email}</p>
                     </div>
                     <div className="dropdown-divider"></div>
+                    <button onClick={() => { setShowMenu(false); router.push('/system'); }} className="dropdown-item"><LayoutDashboard size={16} /> 系統管理</button>
                     <button onClick={() => router.push('/profile')} className="dropdown-item"><Settings size={16} /> 個人設定</button>
                     <button onClick={handleLogout} className="dropdown-item" style={{ color: 'var(--error)' }}><LogOut size={16} /> 登出</button>
                   </div>
@@ -181,7 +181,6 @@ function NavbarContent({ forceActive }: NavbarProps) {
           <Link href="/custom-index" className="tablet-item">指數客製</Link>
           <Link href="/constituent-search" className="tablet-item">成分股查詢</Link>
           <Link href="/alphafalcon" className="tablet-item">飆股預測</Link>
-          <Link href="/system" className="tablet-item">系統管理</Link>
         </div>
       </nav>
 
