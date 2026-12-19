@@ -4,7 +4,7 @@
 // 資料接 Supabase index_performance / index_constituents（index_id 見 lib/index-catalog）；
 // 資料未上架時顯示「資料上架準備中」，不顯示假數字。
 import { useState, useEffect, use } from 'react';
-import { supabasePublic as supabase } from '@/lib/supabase-public';
+import { fetchIndexRows } from '@/lib/index-data-client';
 import Navbar from '@/components/Navbar';
 import MomentumPerformanceChart from '@/components/MomentumPerformanceChart';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
@@ -27,22 +27,10 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
     if (!entry) { setLoading(false); return; }
     let cancelled = false;
     (async () => {
-      const fetchAll = async (table: string, order: [string, boolean][]) => {
-        const rows: any[] = [];
-        for (let from = 0; ; from += 1000) {
-          let q = supabase.from(table).select('*').eq('index_id', entry.indexId);
-          if (table === 'index_performance') q = q.neq('date', '1900-01-01');
-          order.forEach(([col, asc]) => { q = q.order(col, { ascending: asc }); });
-          const { data: page, error } = await q.range(from, from + 999);
-          if (error) throw error;
-          if (!page || page.length === 0) break;
-          rows.push(...page);
-          if (page.length < 1000) break;
-        }
-        return rows;
-      };
+      const fetchAll = async (kind: string) => fetchIndexRows(kind, { index_id: entry.indexId });
       try {
-        let p = await fetchAll('index_performance', [['date', true]]);
+        let p = await fetchAll('perf');
+        if (!p.length) throw new Error('empty performance');
         if (entry.slug === 'taiwan-momentum') {
           try {
             const json = await (await fetch('/taiwan_momentum_30.json')).json();
@@ -54,10 +42,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
         if (cancelled) return;
         setPerf(p);
         // 最新成份先抓（limit 200），不等歷次成份上萬列——手機先看到資料（2026-12-19 iPhone 修正）
-        const { data: latestRows, error: constErr } = await supabase.from('index_constituents')
-          .select('*').eq('index_id', entry.indexId)
-          .order('date', { ascending: false }).order('weight', { ascending: false }).limit(200);
-        if (constErr) throw constErr;
+        const latestRows = await fetchAll('consts');
         let latestConsts: any[] = [];
         if (latestRows && latestRows.length) {
           const latest = latestRows[0].date;
@@ -66,16 +51,14 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
         }
         if (!cancelled) setLoading(false);
         // 歷次成份背景載入（下載用），不擋畫面
-        fetchAll('index_constituents', [['date', false], ['weight', false]])
+        fetchAll('history')
           .then((all) => { if (!cancelled) setHistory(all); })
           .catch((e) => console.error('history load failed', e));
         if (latestConsts.length) {
           const symbols = latestConsts.map((c: any) => String(c.symbol).trim());
           try {
-            const { data, error } = await supabase.from('constituent_quotes')
-              .select('symbol,price,change_pct,ret20_pct,date')
-              .eq('market', market).in('symbol', symbols);
-            if (!error && data && data.length) {
+            const data = await fetchIndexRows('quotes', { market, symbols: symbols.join(',') }).catch(() => []);
+            if (data.length) {
               const map: Record<string, any> = {};
               data.forEach((q: any) => { map[q.symbol] = q; });
               if (!cancelled) setQuotes(map);

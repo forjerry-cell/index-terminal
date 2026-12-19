@@ -3,7 +3,7 @@
 // 相對強弱、成本即時試算），避開其缺點（成本同口徑套用含基準、區間指標同步重算、
 // 可勾選隱藏/換基準、狀態進 URL、可匯出 CSV、方法論揭露）。
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { supabasePublic as supabase } from '@/lib/supabase-public';
+import { fetchIndexRows } from '@/lib/index-data-client';
 import Navbar from '@/components/Navbar';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
 import { downloadCsv } from '@/lib/download-csv';
@@ -75,14 +75,7 @@ export default function ComparePage() {
     (async () => {
       const out: Record<string, Row[]> = {};
       for (const id of needed) {
-        const rows: Row[] = [];
-        for (let from = 0; ; from += 1000) {
-          const { data, error } = await supabase.from('index_performance').select('date,value,value_tr')
-            .eq('index_id', id).neq('date', '1900-01-01').order('date', { ascending: true }).range(from, from + 999);
-          if (error || !data?.length) break;
-          rows.push(...(data as Row[]));
-          if (data.length < 1000) break;
-        }
+        const rows = (await fetchIndexRows('perf', { index_id: id }).catch(() => [])) as Row[];
         out[id] = rows;
       }
       setSeries(out);

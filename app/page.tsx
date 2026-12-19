@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, Suspense } from 'react';
-import { supabasePublic as supabase } from '@/lib/supabase-public';
+import { fetchIndexRows } from '@/lib/index-data-client';
 import Navbar from '@/components/Navbar';
 import PerformanceChart from '@/components/PerformanceChart';
 import IndexOverview from '@/components/IndexOverview';
@@ -48,29 +48,11 @@ function DashboardContent() {
     async function loadDashboardData() {
       setLoading(true);
       // 1. 抓取圖表趨勢數據（分頁抓完整序列，PostgREST 單次上限 1000 列）
-      const perfAll: any[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data: page } = await supabase
-          .from('index_performance')
-          .select('*')
-          .eq('index_id', currentIndex)
-          .neq('date', '1900-01-01')
-          .order('date', { ascending: true })
-          .range(from, from + 999);
-        if (!page || page.length === 0) break;
-        perfAll.push(...page);
-        if (page.length < 1000) break;
-      }
+      const perfAll = await fetchIndexRows('perf', { index_id: currentIndex }).catch(() => []);
       setPerformanceData(perfAll);
 
       // 2. 抓取最新成分股
-      const { data: consts } = await supabase
-        .from('index_constituents')
-        .select('*')
-        .eq('index_id', currentIndex)
-        .order('date', { ascending: false })
-        .order('weight', { ascending: false })
-        .limit(100);
+      const consts = await fetchIndexRows('consts', { index_id: currentIndex }).catch(() => []);
 
       if (consts && consts.length > 0) {
         // 只取最新日期的資料

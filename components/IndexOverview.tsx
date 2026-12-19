@@ -4,7 +4,7 @@
 // 無資料者顯示「資料上架準備中」，不放假數字。
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { supabasePublic as supabase } from '@/lib/supabase-public';
+import { fetchIndexRows } from '@/lib/index-data-client';
 import { INDEX_CATALOG, IndexEntry, NAV_GROUPS } from '@/lib/index-catalog';
 
 interface CardData {
@@ -39,17 +39,7 @@ export default function IndexOverview() {
     INDEX_CATALOG.forEach(async (entry) => {
       let card: CardData = { entry, failed: true };
       try {
-        const data: any[] = [];
-        for (let from = 0; ; from += 1000) {
-          const { data: page, error } = await supabase.from('index_performance')
-            .select('date,value').eq('index_id', entry.indexId)
-            .neq('date', '1900-01-01').order('date', { ascending: true })
-            .range(from, from + 999);
-          if (error) throw error;
-          if (!page || page.length === 0) break;
-          data.push(...page);
-          if (page.length < 1000) break;
-        }
+        const data = await fetchIndexRows('perf', { index_id: entry.indexId });
         const values = data.map((r: any) => Number(r.value)).filter((v: number) => v > 0);
         if (values.length) {
           const latest = values[values.length - 1];

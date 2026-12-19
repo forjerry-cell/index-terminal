@@ -1,7 +1,7 @@
 'use client';
 // 成分股查詢（2026-12-19 改版新增工具）：輸入代號，查哪些指數持有與權重（最新一期）。
 import { useState } from 'react';
-import { supabasePublic as supabase } from '@/lib/supabase-public';
+import { fetchIndexRows } from '@/lib/index-data-client';
 import Navbar from '@/components/Navbar';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
 
@@ -14,8 +14,7 @@ export default function ConstituentSearchPage() {
     const q = code.trim().toUpperCase();
     if (!q) return;
     setBusy(true);
-    const { data } = await supabase.from('index_constituents').select('*')
-      .eq('symbol', q).order('date', { ascending: false }).limit(500);
+    const data = await fetchIndexRows('search', { symbol: q }).catch(() => []);
     const latestByIndex = new Map<string, any>();
     (data || []).forEach((r: any) => { if (!latestByIndex.has(r.index_id)) latestByIndex.set(r.index_id, r); });
     setRows(Array.from(latestByIndex.values()));

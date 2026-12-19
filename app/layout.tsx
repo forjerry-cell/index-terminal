@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import VersionGuard from "@/components/VersionGuard";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -25,6 +26,7 @@ export default function RootLayout({
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0b0d" />
       </head>
       <body className={inter.className}>
+        <VersionGuard />
         {children}
       </body>
     </html>
