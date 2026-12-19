@@ -1,7 +1,7 @@
 'use client';
 // 成分股查詢（2026-12-19 改版新增工具）：輸入代號，查哪些指數持有與權重（最新一期）。
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabasePublic as supabase } from '@/lib/supabase-public';
 import Navbar from '@/components/Navbar';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
 
