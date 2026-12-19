@@ -1,7 +1,11 @@
--- 「指數客製」頁（2026-12-19）：同事 CSV 匯入指數與輪動情境儲存。
+-- 「指數客製」頁（2026-12-19）：CSV 匯入指數與輪動情境儲存。
 -- 請在 Supabase SQL Editor 執行一次。未建表前頁面自動改存瀏覽器（localStorage），
 -- 建表後匯入/情境改存本表（跨裝置、可稽核、軟刪除）。
 -- 讀取：anon/authenticated 可讀（比照公開指數）；寫入：僅 profiles.is_admin 的管理員。
+-- 管理員欄位與站長授權（profiles 原無 is_admin 欄位，導致站長被擋）
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+update public.profiles set is_admin = true where notification_email = 'forjerry@gmail.com';
+
 create table if not exists public.custom_indices (
   id uuid primary key default gen_random_uuid(),
   name text not null,

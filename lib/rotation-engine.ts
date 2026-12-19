@@ -349,7 +349,7 @@ export function segmentStats(pts: SeriesPoint[], from: string, to: string): Perf
   return perfStats(seg);
 }
 
-// ---- 同事 CSV 匯入解析與檢查 ----
+// ---- CSV 匯入解析與檢查 ----
 export interface CsvImportResult {
   ok: boolean;
   error?: string;
@@ -377,7 +377,7 @@ export function parseIndexCsv(text: string): CsvImportResult {
   if (isConstituent && prCol < 0) {
     return {
       ok: false, warnings, pr: [], tr: null,
-      error: '這是成份股格式（日期／成份股／權重），本頁不收。本頁要的是已算好的指數值序列，格式：日期,指數值,指數值TR（TR 選填），例如 2020-01-02,100.00,100.00。請同事自平台匯出指數績效序列後再匯入。',
+      error: '這是成份股格式（日期／成份股／權重），本頁不收。本頁要的是已算好的指數值序列，格式：日期,指數值,指數值TR（TR 選填），例如 2020-01-02,100.00,100.00。請自平台匯出指數績效序列後再匯入。',
     };
   }
   if (dateCol < 0 || prCol < 0) {

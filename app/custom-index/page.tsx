@@ -1,6 +1,6 @@
 'use client';
 // 指數客製（2026-12-19）：指數輪動回測頁。規格：指數客製頁面規格_20261219.md
-// 站內指數勾選 2–4 條同類型，或管理員匯入同事 CSV（日期/指數值/指數值TR）；
+// 站內指數勾選 2–4 條同類型，或管理員匯入 CSV（日期/指數值/指數值TR）；
 // 分數公式與權重映射為固定骨架，遲滯/頻率/權重上限/最短持有/成本率可調；
 // 強制呈現雙基準（單一最佳＋等權）、樣本分段、週轉與扣成本績效。
 // 匯入指數與情境存 Supabase（sql/add_custom_indices.sql），未建表前存瀏覽器備援。
@@ -77,8 +77,10 @@ export default function CustomIndexPage() {
       const { data: { user } } = await supabase.auth.getUser();
       setUserEmail(user?.email ?? null);
       if (user) {
+        // 站長信箱直接視為管理員（profiles.is_admin 欄位尚未建立前不擋站長）
+        const ownerAdmin = user.email === 'forjerry@gmail.com';
         const { data } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
-        setIsAdmin(!!data?.is_admin);
+        setIsAdmin(ownerAdmin || !!data?.is_admin);
       }
     })();
     fetch('/api/taiex').then(async (r) => {
@@ -398,11 +400,11 @@ export default function CustomIndexPage() {
         {selectedType && <p style={{ color: 'var(--text-muted)' }}>已選 {selected.length} 條（{selectedType}類型）</p>}
 
         <details style={{ margin: '1rem 0' }}>
-          <summary style={{ minHeight: 44, cursor: 'pointer', fontWeight: 700 }}>匯入同事指數 CSV（管理員）</summary>
+          <summary style={{ minHeight: 44, cursor: 'pointer', fontWeight: 700 }}>匯入指數 CSV（管理員）</summary>
           <div className="card" style={{ marginTop: '0.5rem' }}>
             <p style={{ color: 'var(--text-muted)' }}>
               格式：日期,指數值,指數值TR（TR 選填），UTF-8；日期接受 YYYY-MM-DD 或 YYYY/MM/DD。
-              不收成份股格式（日期／成份股／權重）——請同事自平台匯出已算好的指數績效序列。
+              不收成份股格式（日期／成份股／權重）——請自平台匯出已算好的指數績效序列。
               檢查：日期無重複、數值為正、期間至少 1 年、與已選站內指數重疊至少 1 年；缺日以前值遞補並提示。
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
@@ -425,7 +427,7 @@ export default function CustomIndexPage() {
               <button style={btn(false)} onClick={() => downloadCsv(
                 [{ 日期: '2020-01-02', 指數值: 100.0, 指數值TR: 100.0 }, { 日期: '2020-01-03', 指數值: 100.85, 指數值TR: 100.87 }],
                 [{ key: '日期', header: '日期' }, { key: '指數值', header: '指數值' }, { key: '指數值TR', header: '指數值TR' }],
-                '同事指數匯入範例.csv')}>下載範例 CSV</button>
+                '指數匯入範例.csv')}>下載範例 CSV</button>
             </div>
             {!isAdmin && <p style={{ color: 'var(--text-muted)' }}>匯入需系統管理員登入。</p>}
             {csvMsg && <p>{csvMsg}</p>}
@@ -492,6 +494,11 @@ export default function CustomIndexPage() {
             <input style={input} placeholder="情境名稱" value={scenarioName}
               onChange={(e) => setScenarioName(e.target.value)} />
             <button style={btn(false)} onClick={saveScenario} disabled={!isAdmin}>存為情境（管理員）</button>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.7 }}>
+              <div><strong>權重上限</strong>：單條指數最多占投組比例（預設 70%，即最傾斜 70/30）。</div>
+              <div><strong>月／季檢核</strong>：多久算一次分數決定是否調整；每月反應快、每季切換少成本低。</div>
+              <div><strong>遲滯門檻</strong>：挑戰者分數須贏現任超過門檻（預設 10%）才調整，防來回切換。</div>
+            </div>
             {scenarios.map((sc) => (
               <span key={sc.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                 <button style={btn(false)} onClick={() => {
