@@ -196,7 +196,8 @@ export default function TaiwanMomentumPage() {
                 <Flame size={14} /> 精選動能強勢板塊 · 30 檔旗艦
               </span>
               <span className="tag" style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--accent-secondary)' }}>
-                <ShieldCheck size={14} /> 經典 Buy & Hold · 半年定期調整
+                <ShieldCheck size={14} /> 經典 Buy & Hold · 半年定期調整</span>
+              <span className="tag" style={{ background: 'rgba(148,163,184,0.15)', color: 'var(--text-muted)', border: '1px solid rgba(148,163,184,0.3)' }}>僅 PR 口徑
               </span>
             </div>
             <h1 className="animate-fade">{index_info.name}</h1>
@@ -300,12 +301,12 @@ export default function TaiwanMomentumPage() {
           <section className="flex flex-col gap-8">
             <div className="card" style={{ minHeight: '480px' }}>
               <div className="flex justify-between items-center" style={{ marginBottom: '1.25rem' }}>
-                <h3 style={{ margin: 0 }}>指數長期走勢多維度對比 (2018 - 至今)</h3>
+                <h3 style={{ margin: 0 }}>指數長期走勢多維度對比（僅 PR） (2018 - 至今)</h3>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>支援切換時間區間與基準線</span>
               </div>
               <MomentumPerformanceChart data={performance} />
               <div className="text-center mt-4" style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.875rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
-                <div style={{ marginBottom: '0.5rem', color: '#32cd32' }}>📅 台灣強勢動能指數上線日期：2026-09-05</div>
+                <div style={{ marginBottom: '0.5rem', color: '#32cd32' }}>📅 台灣強勢動能指數基期：2018-12-18 = 1.00 · 僅 PR 口徑</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span>📡 歷史回測驗證區間已同步至最新數據：{stats.latestDate}</span>
                   <button
@@ -316,7 +317,7 @@ export default function TaiwanMomentumPage() {
                         performance,
                         [
                           { key: 'date', header: '日期' },
-                          { key: 'value', header: '指數值' },
+                          { key: 'value', header: '指數值PR' },
                           { key: 'change_percent', header: '日漲跌幅(%)' },
                           { key: 'benchmark_value', header: '基準值' },
                         ],

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { supabase } from '@/lib/supabase';
+import { useState, useEffect, useMemo, Suspense } from 'react';
+import { supabasePublic as supabase } from '@/lib/supabase-public';
 import Navbar from '@/components/Navbar';
 import PerformanceChart from '@/components/PerformanceChart';
 import IndexOverview from '@/components/IndexOverview';
@@ -30,87 +30,31 @@ function DashboardContent() {
   const [loading, setLoading] = useState(true);
   const [performanceData, setPerformanceData] = useState<any[]>([]);
   const [constituents, setConstituents] = useState<any[]>([]);
-  const [stats, setStats] = useState<any>(null);
+  // PR/TR 口徑切換（2026-12-19）：領航強勢已換重建 PR/TR 雙口徑；那指無 TR，僅 PR。
+  const [basis, setBasis] = useState<'PR' | 'TR' | 'BOTH'>('BOTH');
+  const hasTR = !isNasdaq;
+  const basisKey = basis === 'TR' && hasTR ? 'value_tr' : 'value';
+  const basisLabel = basis === 'TR' && hasTR ? 'TR' : 'PR';
 
   useEffect(() => {
     if (!indexParam) return; // 首頁總覽不載入單一指數資料
     async function loadDashboardData() {
       setLoading(true);
-      // 1. 抓取圖表趨勢數據 (根據當前 INDEX)
-      const { data: perf } = await supabase
-        .from('index_performance')
-        .select('*')
-        .eq('index_id', currentIndex)
-        .order('date', { ascending: false })
-        .limit(3000)
-        .neq('date', '1900-01-01');
-      
-      if (perf && perf.length > 0) {
-        const latest = perf[0];
-        const ascendingData = [...perf].reverse();
-        setPerformanceData(ascendingData);
-
-        // --- 動態計算所有統計數據 ---
-        const tr = latest.value - 1;
-        const days = ascendingData.length;
-        const cagr = Math.pow(latest.value, 252 / days) - 1;
-
-        // 基準回報與 CAGR
-        const oldest = ascendingData[0];
-        const bmLatest = latest.benchmark_value || 1.0;
-        const bmOldest = oldest ? (oldest.benchmark_value || 1.0) : 1.0;
-        const trBM = bmOldest > 0 ? (bmLatest / bmOldest - 1) : 0;
-        const cagrBM = bmOldest > 0 ? (Math.pow(bmLatest / bmOldest, 252 / days) - 1) : 0;
-
-        let peak = -Infinity;
-        let mdd = 0;
-        let returns: number[] = [];
-        const annualMap: Record<string, { start: number, end: number }> = {};
-
-        ascendingData.forEach((row, idx) => {
-          if (row.value > peak) peak = row.value;
-          const dd = (peak - row.value) / peak;
-          if (dd > mdd) mdd = dd;
-
-          if (idx > 0) {
-            const prev = ascendingData[idx - 1];
-            const r = (row.value - prev.value) / prev.value;
-            returns.push(r);
-          }
-
-          const year = row.date.substring(0, 4);
-          if (!annualMap[year]) annualMap[year] = { start: row.value, end: row.value };
-          else annualMap[year].end = row.value;
-        });
-
-        const avgRet = returns.reduce((a, b) => a + b, 0) / returns.length;
-        const variance = returns.reduce((a, b) => a + Math.pow(b - avgRet, 2), 0) / returns.length;
-        const stdDev = Math.sqrt(variance);
-        const sharpe = (avgRet / stdDev) * Math.sqrt(252);
-
-        const annualStats = Object.keys(annualMap).map(year => ({
-          year,
-          return: (annualMap[year].end / annualMap[year].start) - 1
-        })).sort((a, b) => Number(b.year) - Number(a.year));
-
-        setStats({
-          latestValue: latest.value,
-          latestChange: latest.change_percent,
-          latestDate: latest.date,
-          startDate: oldest ? oldest.date : '起點',
-          totalReturn: tr,
-          totalReturnBM: trBM,
-          cagr: cagr,
-          cagrBM: cagrBM,
-          mdd: -mdd,
-          sharpe: sharpe,
-          annualStats
-        });
-      } else {
-        setPerformanceData([]);
-        setStats(null);
+      // 1. 抓取圖表趨勢數據（分頁抓完整序列，PostgREST 單次上限 1000 列）
+      const perfAll: any[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data: page } = await supabase
+          .from('index_performance')
+          .select('*')
+          .eq('index_id', currentIndex)
+          .neq('date', '1900-01-01')
+          .order('date', { ascending: true })
+          .range(from, from + 999);
+        if (!page || page.length === 0) break;
+        perfAll.push(...page);
+        if (page.length < 1000) break;
       }
-
+      setPerformanceData(perfAll);
 
       // 2. 抓取最新成分股
       const { data: consts } = await supabase
@@ -133,6 +77,46 @@ function DashboardContent() {
     }
     loadDashboardData();
   }, [currentIndex, isNasdaq]);
+
+
+  const stats = useMemo(() => {
+    const data = performanceData.filter((r: any) => r[basisKey] != null);
+    if (!data.length) return null;
+    const latest = data[data.length - 1];
+    const oldest = data[0];
+    const days = data.length;
+    const totalReturn = latest[basisKey] / oldest[basisKey] - 1;
+    const cagr = Math.pow(latest[basisKey] / oldest[basisKey], 252 / days) - 1;
+    const bmLatest = latest.benchmark_value, bmOldest = oldest.benchmark_value;
+    const hasBM = bmLatest != null && bmOldest != null && bmOldest > 0;
+    let peak = -Infinity, mdd = 0;
+    const returns: number[] = [];
+    const annualMap: Record<string, { start: number; end: number }> = {};
+    data.forEach((row: any, idx: number) => {
+      const v = row[basisKey];
+      if (v > peak) peak = v;
+      const dd = (peak - v) / peak;
+      if (dd > mdd) mdd = dd;
+      if (idx > 0) returns.push((v - data[idx - 1][basisKey]) / data[idx - 1][basisKey]);
+      const year = row.date.substring(0, 4);
+      if (!annualMap[year]) annualMap[year] = { start: v, end: v }; else annualMap[year].end = v;
+    });
+    const avg = returns.reduce((a, b) => a + b, 0) / (returns.length || 1);
+    const sd = Math.sqrt(returns.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / (returns.length || 1));
+    return {
+      latestValue: latest[basisKey], latestChange: latest.change_percent, latestDate: latest.date,
+      startDate: oldest.date, startValue: oldest[basisKey], totalReturn, cagr,
+      totalReturnBM: hasBM ? bmLatest / bmOldest - 1 : null,
+      cagrBM: hasBM ? Math.pow(bmLatest / bmOldest, 252 / days) - 1 : null,
+      mdd: -mdd, sharpe: sd > 0 ? (avg / sd) * Math.sqrt(252) : 0,
+      annualStats: Object.keys(annualMap).map((year) => ({ year, return: annualMap[year].end / annualMap[year].start - 1 })).sort((a, b) => Number(b.year) - Number(a.year)),
+    };
+  }, [performanceData, basisKey]);
+
+  const chartData = useMemo(() => performanceData.map((r: any) => ({
+    ...r,
+    value: basis === 'TR' && hasTR ? r.value_tr : r.value,
+  })), [performanceData, basis, hasTR]);
 
   if (!indexParam) return (<main><Navbar /><IndexOverview /></main>);
   if (loading) return <div className="auth-container"><Loader2 className="animate-spin" /></div>;
@@ -169,37 +153,37 @@ function DashboardContent() {
           <section className="grid-4 gap-6" style={{ marginBottom: '2.5rem' }}>
             <div className="card animate-fade">
               <div className="flex justify-between items-center">
-                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>最新累積淨值</span>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>最新指數值（{basisLabel}）</span>
                 <div className={`tag ${stats.latestChange >= 0 ? 'up' : 'down'}`}>
                   {stats.latestChange >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
                   {Math.abs(stats.latestChange)}%
                 </div>
               </div>
               <div style={{ fontSize: '2.25rem', fontWeight: 800, color: isNasdaq ? '#22d3ee' : '#818cf8', marginTop: '0.5rem' }}>
-                {stats.latestValue.toFixed(2)}x
+                {stats.latestValue.toFixed(2)}
               </div>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                起點 {stats.startDate} = 1.00x
+                基期 {stats.startDate} = {stats.startValue.toFixed(2)}
               </p>
             </div>
 
             <div className="card animate-fade" style={{ animationDelay: '0.05s' }}>
-              <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>累積總報酬率</span>
+              <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>累積總報酬率（{basisLabel}）</span>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent)', marginTop: '0.5rem' }}>
                 +{(stats.totalReturn * 100).toFixed(1)}%
               </div>
               <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                基準 ({benchmarkShortName})：+{(stats.totalReturnBM * 100).toFixed(1)}%
+                {stats.totalReturnBM != null ? `基準 (${benchmarkShortName})：${stats.totalReturnBM >= 0 ? '+' : ''}${(stats.totalReturnBM * 100).toFixed(1)}%` : '基準：—'}
               </p>
             </div>
 
             <div className="card animate-fade" style={{ animationDelay: '0.1s' }}>
-              <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>年化複合成長率 (CAGR)</span>
+              <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>年化複合成長率 CAGR（{basisLabel}）</span>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#10b981', marginTop: '0.5rem' }}>
                 {(stats.cagr * 100).toFixed(2)}%
               </div>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                基準 ({benchmarkShortName})：{(stats.cagrBM * 100).toFixed(2)}%
+                {stats.cagrBM != null ? `基準 (${benchmarkShortName})：${(stats.cagrBM * 100).toFixed(2)}%` : '基準：—'}
               </p>
             </div>
 
@@ -269,19 +253,33 @@ function DashboardContent() {
             <div className="card" style={{ minHeight: '450px' }}>
               <div className="flex justify-between items-center" style={{ marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
-                  <h3 style={{ margin: 0 }}>指數長期走勢多維度對比 (2016 - 至今)</h3>
+                  <h3 style={{ margin: 0 }}>指數長期走勢{hasTR ? '（PR／TR）' : '（僅 PR）'}{stats ? ` (${stats.startDate.substring(0, 4)} - 至今)` : ''}</h3>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>支援切換時間區間與基準線</span>
                 </div>
+                {hasTR ? (
+                  <div style={{ display: 'flex', gap: '4px' }} role="group" aria-label="PR TR 口徑切換">
+                    {(['PR', 'TR', 'BOTH'] as const).map((b) => (
+                      <button key={b} type="button" onClick={() => setBasis(b)}
+                        style={{ padding: '6px 14px', minHeight: '36px', fontSize: '0.875rem', fontWeight: 700, borderRadius: '8px', border: '1px solid var(--panel-border)', cursor: 'pointer', background: basis === b ? 'var(--accent)' : 'transparent', color: basis === b ? '#fff' : 'var(--text-muted)' }}>
+                        {b === 'BOTH' ? 'PR＋TR 雙線' : b}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="tag" style={{ background: 'rgba(148,163,184,0.15)', color: 'var(--text-muted)' }}>僅 PR 口徑（TR 待補）</span>
+                )}
               </div>
-              <PerformanceChart 
-                data={performanceData} 
-                indexName={indexName}
+              <PerformanceChart
+                data={chartData}
+                indexName={`${indexName} ${basisLabel}`}
                 benchmarkName={benchmarkName}
+                showTR={hasTR && basis === 'BOTH'}
+                trName={`${indexName} TR`}
               />
               {performanceData.length > 0 && (
               <div className="text-center mt-4" style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.875rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
                 <div style={{ marginBottom: '0.5rem', color: isNasdaq ? '#1e90ff' : '#ff7f50' }}>
-                  📅 {isNasdaq ? '那指領航強勢指數' : '台灣領航強勢指數'}上線日期：{isNasdaq ? '2026-05-19' : '2026-05-18'}
+                  📅 {indexName}基期：{stats ? `${stats.startDate} = ${stats.startValue.toFixed(2)}` : '—'}{hasTR ? ' · PR／TR 雙口徑（2026-12-19 換重建序列）' : ' · 僅 PR 口徑'}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span>📡 數據已同步更新至：{performanceData[performanceData.length - 1].date}</span>
@@ -293,7 +291,8 @@ function DashboardContent() {
                         performanceData,
                         [
                           { key: 'date', header: '日期' },
-                          { key: 'value', header: '指數值' },
+                          { key: 'value', header: '指數值PR' },
+                          { key: 'value_tr', header: '指數值TR' },
                           { key: 'change_percent', header: '日漲跌幅(%)' },
                           { key: 'benchmark_value', header: '基準值' },
                         ],

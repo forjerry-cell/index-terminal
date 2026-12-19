@@ -7,11 +7,13 @@ interface ChartProps {
   data: any[];
   indexName?: string;
   benchmarkName?: string;
+  showTR?: boolean;
+  trName?: string;
 }
 
 type TimeRange = '1M' | '3M' | '6M' | '1Y' | '3Y' | 'MAX';
 
-export default function PerformanceChart({ data, indexName = 'High Beta 指數', benchmarkName = '基準指數' }: ChartProps) {
+export default function PerformanceChart({ data, indexName = 'High Beta 指數', benchmarkName = '基準指數', showTR = false, trName = 'TR' }: ChartProps) {
   const [timeRange, setTimeRange] = useState<TimeRange>('MAX');
 
   const filteredData = useMemo(() => {
@@ -97,6 +99,10 @@ export default function PerformanceChart({ data, indexName = 'High Beta 指數',
               dot={false}
               activeDot={{ r: 6, fill: 'var(--accent)' }}
             />
+            {showTR && (
+              <Line type="monotone" dataKey="value_tr" name={trName} stroke="#f2994a" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+            )}
+            {filteredData.some((d: any) => d.benchmark_value != null) && (
             <Line 
               type="monotone" 
               dataKey="benchmark_value" 
@@ -107,6 +113,7 @@ export default function PerformanceChart({ data, indexName = 'High Beta 指數',
               dot={false}
               activeDot={{ r: 4 }}
             />
+            )}
           </LineChart>
         </ResponsiveContainer>
       </div>
