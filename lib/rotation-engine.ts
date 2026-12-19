@@ -50,6 +50,22 @@ export interface ReviewLog {
   turnover: number; // 單邊週轉率（0–1）
 }
 
+export interface CurrentSignal {
+  asOfDate: string; // 最新共同資料日（分數計算日）
+  scores: Record<string, number>;
+  ret63: Record<string, number>;
+  vol63: Record<string, number>;
+  ranking: string[]; // 依分數由高至低的候選 id
+  currentWeights: Record<string, number>; // 目前持有權重（最近檢核決定）
+  suggestedWeights: Record<string, number>; // 若今日檢核、含遲滯/最短持有/總開關的建議權重
+  suggestion: string; // 建議說明
+  lastReviewDate: string;
+  lastEffectiveDate: string;
+  nextReviewDate: string; // 下次檢核約定日（該月曆月末，實際為最後交易日）
+  totalSwitch: boolean;
+  totalSwitchNote: string;
+}
+
 export interface SeriesPoint { date: string; value: number }
 
 export interface RotationResult {
@@ -67,6 +83,7 @@ export interface RotationResult {
   annualCostDrag: number; // 年成本拖累（週轉×成本率）
   totalSwitchCount: number;
   gapWarnings: Record<string, number>; // 各候選在共同區間內缺日（以前值遞補）天數
+  current: CurrentSignal;
 }
 
 const DAY = 864e5;
@@ -300,13 +317,81 @@ export function runRotation(
 
   const years = (new Date(dates[n - 1]).getTime() - new Date(dates[s0]).getTime()) / (365.25 * DAY);
   const annualTurnover = years > 0 ? totalTurnover / years : 0;
+
+  // 目前訊號：以最新共同資料日算分（非檢核日亦顯示），建議權重套用與檢核日相同規則
+  const curStats = candidates.map((_, ci) => scoreAt(values, ci, n - 1));
+  const curOrder = candidates.map((_, ci) => ci).sort((a, b) => curStats[b].score - curStats[a].score);
+  const curAllNeg = curStats.every((s) => s.r63 < 0);
+  const curTaiexBelow = !!(taiexBelow && taiexBelow[n - 1]);
+  const curTotalSwitch = curTaiexBelow && curAllNeg;
+  let curTarget = new Array(k).fill(0);
+  let curTop = curOrder[0];
+  if (curTotalSwitch) {
+    const byVol = candidates.map((_, ci) => ci).sort((a, b) => curStats[a].vol - curStats[b].vol);
+    curTop = byVol[0];
+    curTarget[byVol[0]] = params.weightCap;
+    curTarget[byVol[1]] = 1 - params.weightCap;
+  } else {
+    const [a, b] = curOrder;
+    const w1 = mapWeight(curStats[a].score, curStats[b].score, params.weightCap);
+    curTarget[a] = w1;
+    curTarget[b] = 1 - w1;
+  }
+  let suggested = curTarget;
+  let suggestion = curTotalSwitch
+    ? '總開關觸發，建議偏向低波動防禦端'
+    : `分數第一名 ${candidates[curOrder[0]].name}，依分數差距映射權重`;
+  if (!curTotalSwitch && incumbent >= 0 && curTop !== incumbent) {
+    const monthsHeld = lastAdjustDate
+      ? (new Date(dates[n - 1]).getTime() - new Date(lastAdjustDate).getTime()) / (30.44 * DAY)
+      : Infinity;
+    const need = params.hysteresis * Math.max(Math.abs(curStats[incumbent].score), 0.01);
+    if (monthsHeld < params.minHoldMonths) {
+      suggested = weights;
+      suggestion = `最短持有 ${params.minHoldMonths} 月未滿，維持現行權重`;
+    } else if (curStats[curTop].score - curStats[incumbent].score <= need) {
+      suggested = weights;
+      suggestion = `挑戰者 ${candidates[curTop].name} 分數未贏現任 ${candidates[incumbent].name} 超過遲滯門檻 ${(params.hysteresis * 100).toFixed(0)}%，維持現行權重`;
+    }
+  }
+  // 下次檢核：下一個檢核月份的月曆月末（實際執行為該月最後交易日收盤）
+  const endD = new Date(`${dates[n - 1]}T00:00:00Z`);
+  let ny = endD.getUTCFullYear(), nm = endD.getUTCMonth(); // 0-based
+  const isReviewMonth = (m: number) => params.freq === 'monthly' || [2, 5, 8, 11].includes(m);
+  // 若最新資料日已是當月最後一天（或之後無交易日可知），檢核視為已過，往下一個檢核月
+  const monthEnd = new Date(Date.UTC(ny, nm + 1, 0));
+  if (!(isReviewMonth(nm) && endD.getTime() < monthEnd.getTime())) {
+    do { nm++; if (nm > 11) { nm = 0; ny++; } } while (!isReviewMonth(nm));
+  }
+  const nextReview = new Date(Date.UTC(ny, nm + 1, 0));
+  const nextReviewDate = nextReview.toISOString().slice(0, 10);
+  const lastLog = log[log.length - 1];
+  const current: CurrentSignal = {
+    asOfDate: dates[n - 1],
+    scores: Object.fromEntries(candidates.map((c, ci) => [c.id, curStats[ci].score])),
+    ret63: Object.fromEntries(candidates.map((c, ci) => [c.id, curStats[ci].r63])),
+    vol63: Object.fromEntries(candidates.map((c, ci) => [c.id, curStats[ci].vol])),
+    ranking: curOrder.map((ci) => candidates[ci].id),
+    currentWeights: Object.fromEntries(candidates.map((c, ci) => [c.id, weights[ci]])),
+    suggestedWeights: Object.fromEntries(candidates.map((c, ci) => [c.id, suggested[ci]])),
+    suggestion,
+    lastReviewDate: lastLog.date,
+    lastEffectiveDate: lastLog.effectiveDate,
+    nextReviewDate,
+    totalSwitch: curTotalSwitch,
+    totalSwitchNote: !taiexBelow
+      ? '加權指數資料不足，總開關停用'
+      : curTotalSwitch
+        ? '觸發中：加權跌破 120 日均線且全候選 63 日報酬皆負'
+        : `未觸發（加權${curTaiexBelow ? '在' : '未在'} 120 日均線下、全候選 63 日報酬${curAllNeg ? '皆負' : '未全負'}）`,
+  };
   return {
     dates: dates.slice(s0),
     gross, net, equalWeight, candidateSeries, weightsByDate, log,
     startDate: dates[s0], endDate: dates[n - 1],
     adjustments, annualTurnover,
     annualCostDrag: annualTurnover * params.costRate,
-    totalSwitchCount, gapWarnings: gaps,
+    totalSwitchCount, gapWarnings: gaps, current,
   };
 }
 

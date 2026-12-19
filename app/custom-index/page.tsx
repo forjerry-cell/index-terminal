@@ -429,6 +429,36 @@ export default function CustomIndexPage() {
         {errMsg && <p style={{ color: 'var(--up)' }}>{errMsg}</p>}
         {!ok && !errMsg && <p style={{ color: 'var(--text-muted)' }}>勾選 2–4 條同類型指數後自動回測（站內資料載入中亦同）。</p>}
         {ok && (<>
+          <section className="card" style={{ margin: '0.5rem 0 1rem', borderColor: 'var(--accent)' }}>
+            <h4 style={{ margin: '0 0 0.5rem' }}>目前訊號（分數資料至 {ok.current.asOfDate}）</h4>
+            <p style={{ margin: '0 0 0.75rem', lineHeight: 1.7 }}>
+              最近檢核日 <strong>{ok.current.lastReviewDate}</strong>（{ok.current.lastEffectiveDate} 生效）·
+              下次檢核 <strong>約 {ok.current.nextReviewDate}</strong>（該月最後交易日收盤算分）·
+              總開關：<strong>{ok.current.totalSwitch ? '觸發中' : '未觸發'}</strong>
+              <span style={{ color: 'var(--text-muted)' }}>（{ok.current.totalSwitchNote}）</span>
+              <br />建議：{ok.current.suggestion}
+            </p>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums' }}>
+                <thead><tr>{['排名', '指數', '最新分數', '63 日報酬', '63 日波動（年化）', '目前權重', '建議權重'].map((h) => (
+                  <th key={h} style={th}>{h}</th>))}</tr></thead>
+                <tbody>{ok.current.ranking.map((id, i) => (
+                  <tr key={id} style={i === 0 ? { fontWeight: 700 } : undefined}>
+                    <td style={td}>{i + 1}</td>
+                    <td style={td}>{nameOf(id)}</td>
+                    <td style={td}>{ok.current.scores[id]?.toFixed(3)}</td>
+                    <td style={td}>{signed(ok.current.ret63[id])}</td>
+                    <td style={td}>{pct(ok.current.vol63[id], 1)}</td>
+                    <td style={td}>{pct(ok.current.currentWeights[id], 1)}</td>
+                    <td style={td}>{pct(ok.current.suggestedWeights[id], 1)}</td>
+                  </tr>))}</tbody>
+              </table>
+            </div>
+            <p style={{ color: 'var(--text-muted)', margin: '0.5rem 0 0' }}>
+              分數 =（63 日報酬＋126 日報酬）÷ 2 ÷ 63 日波動率，分數高者排名前、權重高。
+              「建議權重」為若今日檢核、含遲滯／最短持有／總開關規則的結果；實際調整只在檢核日執行。
+            </p>
+          </section>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', margin: '0.5rem 0' }}>
             {(['1y', '3y', 'all', 'custom'] as const).map((r) => (
               <button key={r} style={btn(range === r)} onClick={() => setRange(r)}>
