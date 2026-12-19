@@ -3,7 +3,7 @@
 // 相對強弱、成本即時試算），避開其缺點（成本同口徑套用含基準、區間指標同步重算、
 // 可勾選隱藏/換基準、狀態進 URL、可匯出 CSV、方法論揭露）。
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabasePublic as supabase } from '@/lib/supabase-public';
 import Navbar from '@/components/Navbar';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
 import { downloadCsv } from '@/lib/download-csv';
