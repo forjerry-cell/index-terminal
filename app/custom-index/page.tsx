@@ -59,6 +59,7 @@ export default function CustomIndexPage() {
   const [customEnd, setCustomEnd] = useState('');
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState('');
+  const [allowCrossType, setAllowCrossType] = useState(false);
 
   // CSV 匯入表單
   const [csvName, setCsvName] = useState('');
@@ -119,7 +120,6 @@ export default function CustomIndexPage() {
   }, [siteSeries, imported]);
 
   const selectedCands = candidatesAll.filter((c) => selected.includes(c.id));
-  const selectedType = selectedCands[0]?.type;
   const basisBlocked = selectedCands.filter((c) => basis === 'TR' && !c.tr);
   const deviated = JSON.stringify(params) !== JSON.stringify(DEFAULT_PARAMS);
 
@@ -130,12 +130,27 @@ export default function CustomIndexPage() {
       if (s.length >= 4) { setNotice('候選上限 4 條'); return s; }
       const cand = candidatesAll.find((c) => c.id === id);
       const curType = candidatesAll.find((c) => c.id === s[0])?.type;
-      if (curType && cand && cand.type !== curType) {
-        setNotice(`同類型限制：已選${curType}類型，${cand.name} 是${cand.type}類型，不能一起輪動`);
+      if (!allowCrossType && curType && cand && cand.type !== curType) {
+        setNotice(`同類型限制：已選${curType}類型，${cand.name} 是${cand.type}類型，不能一起輪動（可開啟下方「允許跨類型」開關）`);
         return s;
       }
       return [...s, id];
     });
+  };
+
+  const toggleCrossType = (on: boolean) => {
+    setAllowCrossType(on);
+    setNotice('');
+    if (!on) {
+      // 關閉時若已跨類型選取，只保留第一條所屬類型，避免違反同類型限制
+      setSelected((s) => {
+        const firstType = candidatesAll.find((c) => c.id === s[0])?.type;
+        if (!firstType) return s;
+        const kept = s.filter((id) => candidatesAll.find((c) => c.id === id)?.type === firstType);
+        if (kept.length < s.length) setNotice(`已關閉跨類型，僅保留${firstType}類型的 ${kept.length} 條候選`);
+        return kept;
+      });
+    }
   };
 
   const result = useMemo(() => {
@@ -286,14 +301,26 @@ export default function CustomIndexPage() {
         <p>
           機械式決定投組何時採用哪條指數：分數 =（63 日報酬＋126 日報酬）÷ 2 ÷ 63 日波動率，
           依分數取前兩名線性映射權重（非全有全無），檢核日收盤算分、次日生效。
-          候選須同類型（混合／高息／領航）、口徑一致（PR 對 PR、TR 對 TR）。
+          候選預設須同類型（混合／高息／領航）、口徑一致（PR 對 PR、TR 對 TR）；
+          開啟「允許跨類型（風格輪動）」後可跨類型切換（例如高息防禦 vs 領航進攻的風格輪動）。
         </p>
         <p style={{ color: 'var(--text-muted)' }}>
           {storageNote}
           {taiexFailed && ' 加權指數資料取得失敗，總開關停用。'}
         </p>
 
-        <h3 style={{ marginTop: '1.5rem' }}>1. 候選指數（勾選 2–4 條同類型）</h3>
+        <h3 style={{ marginTop: '1.5rem' }}>1. 候選指數（勾選 2–4 條{allowCrossType ? '，可跨類型' : '同類型'}）</h3>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, cursor: 'pointer', fontWeight: 700 }}>
+          <input type="checkbox" role="switch" aria-checked={allowCrossType} checked={allowCrossType}
+            onChange={(e) => toggleCrossType(e.target.checked)} style={{ width: 20, height: 20 }} />
+          允許跨類型（風格輪動）
+        </label>
+        {allowCrossType && (
+          <p style={{ color: 'var(--up)' }}>
+            已開啟跨類型：超出原「同類型」原則，候選風格差異大（防禦／進攻），
+            分數比較的是風險調整後動能，結果解讀請留意風格曝險變化與週轉成本。
+          </p>
+        )}
         {(['混合', '高息', '領航'] as IndexType[]).map((t) => (
           <div key={t} style={{ margin: '0.5rem 0' }}>
             <strong>{t}類型</strong>
@@ -312,7 +339,11 @@ export default function CustomIndexPage() {
           </div>
         ))}
         {notice && <p style={{ color: 'var(--up)' }}>{notice}</p>}
-        {selectedType && <p style={{ color: 'var(--text-muted)' }}>已選 {selected.length} 條（{selectedType}類型）</p>}
+        {selected.length > 0 && (
+          <p style={{ color: 'var(--text-muted)' }}>
+            已選 {selected.length} 條（{[...new Set(selectedCands.map((c) => c.type))].join('＋')}類型）
+          </p>
+        )}
 
         <details style={{ margin: '1rem 0' }}>
           <summary style={{ minHeight: 44, cursor: 'pointer', fontWeight: 700 }}>匯入指數 CSV</summary>
@@ -416,6 +447,8 @@ export default function CustomIndexPage() {
             {scenarios.map((sc) => (
               <span key={sc.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                 <button style={btn(false)} onClick={() => {
+                  const types = new Set(sc.candidateIds.map((id) => candidatesAll.find((c) => c.id === id)?.type).filter(Boolean));
+                  setAllowCrossType(types.size > 1);
                   setSelected(sc.candidateIds); setBasis(sc.basis); setParams({ ...sc.params });
                 }}>{sc.name}</button>
                 <button style={{ ...btn(false), minHeight: 36 }} aria-label={`刪除情境 ${sc.name}`}
@@ -427,7 +460,7 @@ export default function CustomIndexPage() {
 
         <h3 style={{ marginTop: '1.5rem' }}>3. 回測結果{ok ? `（${basis}，${ok.startDate} ～ ${ok.endDate}，起點=100）` : ''}</h3>
         {errMsg && <p style={{ color: 'var(--up)' }}>{errMsg}</p>}
-        {!ok && !errMsg && <p style={{ color: 'var(--text-muted)' }}>勾選 2–4 條同類型指數後自動回測（站內資料載入中亦同）。</p>}
+        {!ok && !errMsg && <p style={{ color: 'var(--text-muted)' }}>勾選 2–4 條{allowCrossType ? '' : '同類型'}指數後自動回測（站內資料載入中亦同）。</p>}
         {ok && (<>
           <section className="card" style={{ margin: '0.5rem 0 1rem', borderColor: 'var(--accent)' }}>
             <h4 style={{ margin: '0 0 0.5rem' }}>目前訊號（分數資料至 {ok.current.asOfDate}）</h4>
