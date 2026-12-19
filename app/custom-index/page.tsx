@@ -1,16 +1,14 @@
 'use client';
 // 指數客製（2026-12-19）：指數輪動回測頁。規格：指數客製頁面規格_20261219.md
-// 站內指數勾選 2–4 條同類型，或管理員匯入 CSV（日期/指數值/指數值TR）；
+// 站內指數勾選 2–4 條同類型，或匯入 CSV（日期/指數值/指數值TR）；
 // 分數公式與權重映射為固定骨架，遲滯/頻率/權重上限/最短持有/成本率可調；
 // 強制呈現雙基準（單一最佳＋等權）、樣本分段、週轉與扣成本績效。
-// 匯入指數與情境存 Supabase（sql/add_custom_indices.sql），未建表前存瀏覽器備援。
+// 匯入指數與情境存於本機瀏覽器（localStorage），不存網路空間。
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Navbar from '@/components/Navbar';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
 import { fetchIndexRows } from '@/lib/index-data-client';
 import { downloadCsv } from '@/lib/download-csv';
-import { supabase } from '@/lib/supabase';
-import { supabasePublic } from '@/lib/supabase-public';
 import {
   Candidate, IndexType, Basis, RotationParams, DEFAULT_PARAMS,
   runRotation, perfStats, segmentStats, parseIndexCsv, SeriesPoint,
@@ -26,11 +24,11 @@ const signed = (x: number | undefined | null) => (
 
 interface ImportedIndex {
   id: string; name: string; type: IndexType; basis: 'PR' | 'TR' | 'both';
-  pr: SeriesPoint[]; tr: SeriesPoint[] | null; storedIn: 'supabase' | 'browser';
+  pr: SeriesPoint[]; tr: SeriesPoint[] | null; storedIn: 'browser';
 }
 interface Scenario {
   id: string; name: string; candidateIds: string[]; basis: Basis;
-  params: RotationParams; storedIn: 'supabase' | 'browser';
+  params: RotationParams; storedIn: 'browser';
 }
 
 const btn = (active: boolean): React.CSSProperties => ({
@@ -47,8 +45,6 @@ const th: React.CSSProperties = { textAlign: 'left', padding: '0.6rem', borderBo
 const td: React.CSSProperties = { padding: '0.6rem', whiteSpace: 'nowrap' };
 
 export default function CustomIndexPage() {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>(['taiwan_hybrid_high_dividend_active', 'taiwan_hybrid_tw50_active']);
   const [basis, setBasis] = useState<Basis>('PR');
   const [params, setParams] = useState<RotationParams>({ ...DEFAULT_PARAMS });
@@ -73,16 +69,6 @@ export default function CustomIndexPage() {
   const [scenarioName, setScenarioName] = useState('');
 
   useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUserEmail(user?.email ?? null);
-      if (user) {
-        // 站長信箱直接視為管理員（profiles.is_admin 欄位尚未建立前不擋站長）
-        const ownerAdmin = user.email === 'forjerry@gmail.com';
-        const { data } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
-        setIsAdmin(ownerAdmin || !!data?.is_admin);
-      }
-    })();
     fetch('/api/taiex').then(async (r) => {
       if (!r.ok) throw new Error(String(r.status));
       const j = await r.json();
@@ -91,45 +77,13 @@ export default function CustomIndexPage() {
     loadStored();
   }, []);
 
-  const loadStored = useCallback(async () => {
-    // 先試 Supabase，未建表則讀瀏覽器備援
+  const loadStored = useCallback(() => {
+    // 匯入指數與情境只存本機瀏覽器，不存網路空間
     try {
-      const { data: idx, error } = await supabasePublic
-        .from('custom_indices').select('*').is('deleted_at', null).order('created_at');
-      if (error) throw error;
-      const list: ImportedIndex[] = [];
-      for (const row of idx ?? []) {
-        const perf: any[] = [];
-        for (let from = 0; ; from += 1000) {
-          const { data, error: e2 } = await supabasePublic
-            .from('custom_index_performance').select('date,value,value_tr')
-            .eq('custom_index_id', row.id).order('date').range(from, from + 999);
-          if (e2) throw e2;
-          perf.push(...(data ?? []));
-          if (!data || data.length < 1000) break;
-        }
-        list.push({
-          id: row.id, name: row.name, type: row.index_type, basis: row.basis, storedIn: 'supabase',
-          pr: perf.filter((p) => p.value > 0).map((p) => ({ date: p.date, value: Number(p.value) })),
-          tr: perf.some((p) => p.value_tr > 0)
-            ? perf.filter((p) => p.value_tr > 0).map((p) => ({ date: p.date, value: Number(p.value_tr) })) : null,
-        });
-      }
-      const { data: sc } = await supabasePublic
-        .from('custom_scenarios').select('*').is('deleted_at', null).order('created_at');
-      setImported(list);
-      setScenarios((sc ?? []).map((s: any) => ({
-        id: s.id, name: s.name, candidateIds: s.candidate_ids, basis: s.basis,
-        params: s.params, storedIn: 'supabase' as const,
-      })));
-      setStorageNote('匯入指數與情境存於 Supabase（跨裝置）。');
-    } catch {
-      try {
-        setImported(JSON.parse(localStorage.getItem('custom-indices-v1') || '[]'));
-        setScenarios(JSON.parse(localStorage.getItem('custom-scenarios-v1') || '[]'));
-      } catch { /* ignore */ }
-      setStorageNote('Supabase 尚未建表（sql/add_custom_indices.sql），匯入指數與情境暫存瀏覽器；建表後改存資料庫。');
-    }
+      setImported(JSON.parse(localStorage.getItem('custom-indices-v1') || '[]'));
+      setScenarios(JSON.parse(localStorage.getItem('custom-scenarios-v1') || '[]'));
+    } catch { /* ignore */ }
+    setStorageNote('匯入指數與情境存於本機瀏覽器（換裝置或清除瀏覽器資料後不會保留）。');
   }, []);
 
   // 站內指數序列（勾選後載入）
@@ -268,7 +222,6 @@ export default function CustomIndexPage() {
 
   async function handleImport() {
     setCsvMsg('');
-    if (!isAdmin) { setCsvMsg('匯入需系統管理員登入'); return; }
     if (!csvName.trim()) { setCsvMsg('請填指數名稱'); return; }
     if (!csvText) { setCsvMsg('請先選擇 CSV 檔案'); return; }
     const parsed = parseIndexCsv(csvText);
@@ -288,74 +241,37 @@ export default function CustomIndexPage() {
       id: `csv-${Date.now()}`, name: csvName.trim(), type: csvType, basis: csvBasis,
       pr: parsed.pr, tr: csvBasis === 'PR' ? null : parsed.tr, storedIn: 'browser',
     };
-    // 先試 Supabase，失敗存瀏覽器
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data, error } = await supabase.from('custom_indices')
-        .insert({ name: item.name, index_type: item.type, basis: item.basis, uploaded_by: user?.id })
-        .select('id').single();
-      if (error) throw error;
-      const trMap = new Map((item.tr ?? []).map((p) => [p.date, p.value]));
-      const rows = item.pr.map((p) => ({
-        custom_index_id: data.id, date: p.date, value: p.value, value_tr: trMap.get(p.date) ?? null,
-      }));
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error: e2 } = await supabase.from('custom_index_performance').insert(rows.slice(i, i + 500));
-        if (e2) throw e2;
-      }
-      item.id = data.id;
-      item.storedIn = 'supabase';
-    } catch {
-      const all = [...imported, item];
-      localStorage.setItem('custom-indices-v1', JSON.stringify(all.filter((x) => x.storedIn === 'browser')));
-    }
+    const all = [...imported, item];
+    localStorage.setItem('custom-indices-v1', JSON.stringify(all.filter((x) => x.storedIn === 'browser')));
     setImported((s) => [...s, item]);
-    setCsvMsg(`匯入成功：${item.name}（${item.pr.length} 筆，${item.pr[0].date} ～ ${item.pr[item.pr.length - 1].date}，存於${item.storedIn === 'supabase' ? 'Supabase' : '瀏覽器'}）${parsed.warnings.length ? '；' + parsed.warnings.join('；') : ''}`);
+    setCsvMsg(`匯入成功：${item.name}（${item.pr.length} 筆，${item.pr[0].date} ～ ${item.pr[item.pr.length - 1].date}，存於本機瀏覽器）${parsed.warnings.length ? '；' + parsed.warnings.join('；') : ''}`);
     setCsvText(''); setCsvName('');
   }
 
   async function deleteImported(x: ImportedIndex) {
-    if (!isAdmin) return;
-    if (!window.confirm(`刪除匯入指數「${x.name}」？（軟刪除保留紀錄）`)) return;
-    if (x.storedIn === 'supabase') {
-      await supabase.from('custom_indices').update({ deleted_at: new Date().toISOString() }).eq('id', x.id);
-    } else {
-      const rest = imported.filter((i) => i.id !== x.id && i.storedIn === 'browser');
-      localStorage.setItem('custom-indices-v1', JSON.stringify(rest));
-    }
+    if (!window.confirm(`刪除匯入指數「${x.name}」？`)) return;
+    const rest = imported.filter((i) => i.id !== x.id && i.storedIn === 'browser');
+    localStorage.setItem('custom-indices-v1', JSON.stringify(rest));
     setImported((s) => s.filter((i) => i.id !== x.id));
     setSelected((s) => s.filter((id) => id !== x.id));
   }
 
   async function saveScenario() {
-    if (!isAdmin || !scenarioName.trim()) return;
+    if (!scenarioName.trim()) return;
     const sc: Scenario = {
       id: `sc-${Date.now()}`, name: scenarioName.trim(), candidateIds: selected,
       basis, params: { ...params }, storedIn: 'browser',
     };
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data, error } = await supabase.from('custom_scenarios')
-        .insert({ name: sc.name, candidate_ids: sc.candidateIds, basis: sc.basis, params: sc.params, created_by: user?.id })
-        .select('id').single();
-      if (error) throw error;
-      sc.id = data.id; sc.storedIn = 'supabase';
-    } catch {
-      const all = [...scenarios.filter((s) => s.storedIn === 'browser'), sc];
-      localStorage.setItem('custom-scenarios-v1', JSON.stringify(all));
-    }
+    const all = [...scenarios.filter((s) => s.storedIn === 'browser'), sc];
+    localStorage.setItem('custom-scenarios-v1', JSON.stringify(all));
     setScenarios((s) => [...s, sc]);
     setScenarioName('');
   }
 
   async function deleteScenario(sc: Scenario) {
-    if (!isAdmin || !window.confirm(`刪除情境「${sc.name}」？`)) return;
-    if (sc.storedIn === 'supabase') {
-      await supabase.from('custom_scenarios').update({ deleted_at: new Date().toISOString() }).eq('id', sc.id);
-    } else {
-      localStorage.setItem('custom-scenarios-v1',
-        JSON.stringify(scenarios.filter((s) => s.id !== sc.id && s.storedIn === 'browser')));
-    }
+    if (!window.confirm(`刪除情境「${sc.name}」？`)) return;
+    localStorage.setItem('custom-scenarios-v1',
+      JSON.stringify(scenarios.filter((s) => s.id !== sc.id && s.storedIn === 'browser')));
     setScenarios((s) => s.filter((x) => x.id !== sc.id));
   }
 
@@ -373,8 +289,7 @@ export default function CustomIndexPage() {
           候選須同類型（混合／高息／領航）、口徑一致（PR 對 PR、TR 對 TR）。
         </p>
         <p style={{ color: 'var(--text-muted)' }}>
-          {userEmail ? `登入：${userEmail}${isAdmin ? '（系統管理員）' : '（非管理員，匯入與存情境停用）'}` : '未登入：可看回測、試改參數（不保存）；匯入與存情境需管理員登入。'}
-          {' '}{storageNote}
+          {storageNote}
           {taiexFailed && ' 加權指數資料取得失敗，總開關停用。'}
         </p>
 
@@ -400,7 +315,7 @@ export default function CustomIndexPage() {
         {selectedType && <p style={{ color: 'var(--text-muted)' }}>已選 {selected.length} 條（{selectedType}類型）</p>}
 
         <details style={{ margin: '1rem 0' }}>
-          <summary style={{ minHeight: 44, cursor: 'pointer', fontWeight: 700 }}>匯入指數 CSV（管理員）</summary>
+          <summary style={{ minHeight: 44, cursor: 'pointer', fontWeight: 700 }}>匯入指數 CSV</summary>
           <div className="card" style={{ marginTop: '0.5rem' }}>
             <p style={{ color: 'var(--text-muted)' }}>
               格式：日期,指數值,指數值TR（TR 選填），UTF-8；日期接受 YYYY-MM-DD 或 YYYY/MM/DD。
@@ -423,19 +338,18 @@ export default function CustomIndexPage() {
               </label>
               <input type="file" accept=".csv,text/csv" style={{ minHeight: 44 }}
                 onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsvText(await f.text()); }} />
-              <button style={btn(true)} onClick={handleImport} disabled={!isAdmin}>匯入</button>
+              <button style={btn(true)} onClick={handleImport}>匯入</button>
               <button style={btn(false)} onClick={() => downloadCsv(
                 [{ 日期: '2020-01-02', 指數值: 100.0, 指數值TR: 100.0 }, { 日期: '2020-01-03', 指數值: 100.85, 指數值TR: 100.87 }],
                 [{ key: '日期', header: '日期' }, { key: '指數值', header: '指數值' }, { key: '指數值TR', header: '指數值TR' }],
                 '指數匯入範例.csv')}>下載範例 CSV</button>
             </div>
-            {!isAdmin && <p style={{ color: 'var(--text-muted)' }}>匯入需系統管理員登入。</p>}
             {csvMsg && <p>{csvMsg}</p>}
             {imported.length > 0 && (
               <ul style={{ lineHeight: 1.8 }}>
                 {imported.map((x) => (
-                  <li key={x.id}>{x.name}（{x.type} · {x.basis === 'both' ? 'PR／TR' : `僅${x.basis}`} · {x.pr.length} 筆 · 存於{x.storedIn === 'supabase' ? 'Supabase' : '瀏覽器'}）
-                    {isAdmin && <button style={{ ...btn(false), minHeight: 36, marginLeft: 8 }} onClick={() => deleteImported(x)}>刪除</button>}
+                  <li key={x.id}>{x.name}（{x.type} · {x.basis === 'both' ? 'PR／TR' : `僅${x.basis}`} · {x.pr.length} 筆 · 存於本機瀏覽器）
+                    <button style={{ ...btn(false), minHeight: 36, marginLeft: 8 }} onClick={() => deleteImported(x)}>刪除</button>
                   </li>
                 ))}
               </ul>
@@ -493,7 +407,7 @@ export default function CustomIndexPage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
             <input style={input} placeholder="情境名稱" value={scenarioName}
               onChange={(e) => setScenarioName(e.target.value)} />
-            <button style={btn(false)} onClick={saveScenario} disabled={!isAdmin}>存為情境（管理員）</button>
+            <button style={btn(false)} onClick={saveScenario}>存為情境</button>
             <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.7 }}>
               <div><strong>權重上限</strong>：單條指數最多占投組比例（預設 70%，即最傾斜 70/30）。</div>
               <div><strong>月／季檢核</strong>：多久算一次分數決定是否調整；每月反應快、每季切換少成本低。</div>
@@ -504,8 +418,8 @@ export default function CustomIndexPage() {
                 <button style={btn(false)} onClick={() => {
                   setSelected(sc.candidateIds); setBasis(sc.basis); setParams({ ...sc.params });
                 }}>{sc.name}</button>
-                {isAdmin && <button style={{ ...btn(false), minHeight: 36 }} aria-label={`刪除情境 ${sc.name}`}
-                  onClick={() => deleteScenario(sc)}>✕</button>}
+                <button style={{ ...btn(false), minHeight: 36 }} aria-label={`刪除情境 ${sc.name}`}
+                  onClick={() => deleteScenario(sc)}>✕</button>
               </span>
             ))}
           </div>
