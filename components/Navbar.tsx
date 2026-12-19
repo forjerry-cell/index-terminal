@@ -98,9 +98,9 @@ function NavbarContent({ forceActive }: NavbarProps) {
   const navList = (
     <>
       {NAV_GROUPS.map((g) => (
-        <div key={g} className="nav-group">
+        <div key={g} className={`nav-group group-${g}`}>
           <button className="nav-group-title" onClick={() => toggleGroup(g)} aria-expanded={!closedGroups[g]}>
-            {closedGroups[g] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}<span>{g}</span>
+            {closedGroups[g] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}<span className="group-dot nav-group-dot" aria-hidden="true" /><span>{g}</span>
           </button>
           {!closedGroups[g] && INDEX_CATALOG.filter((i) => i.group === g).map((i) => (
             <Link key={i.slug} href={i.href} title={i.name} className={`nav-item${isActiveHref(i.href) ? ' active' : ''}`} onClick={() => setDrawer(false)}>
@@ -113,7 +113,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
       ))}
       <div className="nav-group">
         <button className="nav-group-title" onClick={() => toggleGroup('工具')} aria-expanded={!closedGroups['工具']}>
-          {closedGroups['工具'] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}<span>工具</span>
+          {closedGroups['工具'] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}<span className="group-dot nav-group-dot nav-group-dot-tool" aria-hidden="true" /><span>工具</span>
         </button>
         {!closedGroups['工具'] && (<>
         <Link href="/compare" className={`nav-item${isActiveHref('/compare') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">比較</span><span className="nav-name">指數比較</span></Link>
