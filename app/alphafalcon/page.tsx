@@ -405,18 +405,18 @@ function TrackingPanel({ marketType }: { marketType: 'TW' | 'US' }) {
     <section className="animate-fade flex flex-col gap-8">
       <div className="glass-card" style={{ padding: '1.75rem' }}>
         <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>預測追蹤紀錄（Prediction Log）</h3>
-        <p style={{ fontSize: '0.8125rem', color: '#9ca3af', marginTop: '0.25rem' }}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
           每次掃描取分數前 5 檔記入不可竄改日誌；60 個交易日後自動結算報酬。命中定義：60 日累積報酬 ≥ +15%。
           在累積足夠樣本前，本頁不展示任何歷史績效主張——命中與落空一律公開。
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-          <div style={{ padding: '6px 14px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)', fontSize: '0.8125rem' }}>
+          <div style={{ padding: '6px 14px', background: 'var(--glass)', borderRadius: '8px', border: '1px solid var(--panel-border)', fontSize: '0.875rem' }}>
             已記錄預測: <strong>{rows.length}</strong>
           </div>
-          <div style={{ padding: '6px 14px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)', fontSize: '0.8125rem' }}>
+          <div style={{ padding: '6px 14px', background: 'var(--glass)', borderRadius: '8px', border: '1px solid var(--panel-border)', fontSize: '0.875rem' }}>
             已結算: <strong>{settled.length}</strong>
           </div>
-          <div style={{ padding: '6px 14px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)', fontSize: '0.8125rem' }}>
+          <div style={{ padding: '6px 14px', background: 'var(--glass)', borderRadius: '8px', border: '1px solid var(--panel-border)', fontSize: '0.875rem' }}>
             命中率: <strong>{hitRate === null ? '累積中' : `${hitRate.toFixed(1)}%`}</strong>
           </div>
         </div>
@@ -425,9 +425,9 @@ function TrackingPanel({ marketType }: { marketType: 'TW' | 'US' }) {
         <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem' }}>逐筆預測與結算</h3>
         <div className="table-container" style={{ marginTop: 0 }}>
           {loadingT ? (
-            <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>載入中…</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>載入中…</p>
           ) : rows.length === 0 ? (
-            <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
               尚無預測記錄。掃描器下次執行時會自動寫入首批記錄，60 個交易日後開始結算。
             </p>
           ) : (
@@ -447,15 +447,15 @@ function TrackingPanel({ marketType }: { marketType: 'TW' | 'US' }) {
                   <tr key={idx}>
                     <td>{r.scan_date}</td>
                     <td><span className="stock-symbol-tag">{r.symbol}</span> {r.name}</td>
-                    <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>{r.score}</td>
+                    <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>{r.score}</td>
                     <td style={{ textAlign: 'right' }}>{r.entry_price}</td>
-                    <td style={{ textAlign: 'right', color: r.settled ? (Number(r.return_60d) >= 15 ? '#f87171' : '#34d399') : '#9ca3af', fontWeight: 'bold' }}>
+                    <td style={{ textAlign: 'right', color: r.settled ? (Number(r.return_60d) >= 15 ? 'var(--up)' : 'var(--down)') : 'var(--text-muted)', fontWeight: 'bold' }}>
                       {r.settled ? `${Number(r.return_60d) >= 0 ? '+' : ''}${Number(r.return_60d).toFixed(1)}%` : '結算中'}
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       {!r.settled ? '結算中' : (Number(r.return_60d) >= 15
                         ? <span className="success-tag">命中</span>
-                        : <span style={{ color: '#34d399' }}>未命中</span>)}
+                        : <span style={{ color: 'var(--down)' }}>未命中</span>)}
                     </td>
                   </tr>
                 ))}
@@ -464,7 +464,7 @@ function TrackingPanel({ marketType }: { marketType: 'TW' | 'US' }) {
           )}
         </div>
         {summary && (
-          <p style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '1rem' }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '1rem' }}>
             統計口徑：{summary.note || '60 交易日結算 · 命中定義 ≥+15% · 含全部喊過標的（命中與落空）'}
           </p>
         )}
@@ -630,25 +630,24 @@ export default function AlphaFalconPage() {
   };
 
   return (
-    <main style={{ backgroundColor: '#07090e', minHeight: '100vh', color: '#f3f4f6' }}>
+    <main>
       <Navbar forceActive="alphafalcon" />
       
       {/* 背景霓虹光暈 */}
-      <div className="glow-background"></div>
 
-      <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '5rem', position: 'relative', zIndex: 1 }}>
+      <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
         
         {/* 頂部 Header */}
         <header className="flex justify-between items-center" style={{ marginBottom: '2.5rem', flexWrap: 'wrap', gap: '1.5rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#00F2FE', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent)', fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.5rem' }}>
               <Sparkles size={16} className="sparkle-pulse" />
               <span>ALPHAFALCON QUANT RADAR TERMINAL · DUAL-MARKET</span>
             </div>
-            <h1 style={{ fontSize: '2.5rem', fontWeight: 800, textShadow: '0 0 20px rgba(0, 242, 254, 0.15)' }}>
+            <h1 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.25rem' }}>
               飆股預測終端
             </h1>
-            <p style={{ color: '#9ca3af', marginTop: '0.5rem' }}>
+            <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
               融合多維量化因子與 AI 預估模型，捕捉台股及美股大盤中未來 6 個月最具爆發力的飆股標的。
             </p>
           </div>
@@ -673,17 +672,17 @@ export default function AlphaFalconPage() {
           
           <div className="flex flex-col items-end gap-2">
             {/* 即時狀態徽章 */}
-            <div className="flex items-center gap-2" style={{ backgroundColor: isRealData ? 'rgba(16, 185, 129, 0.08)' : 'rgba(0, 242, 254, 0.08)', border: isRealData ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(0, 242, 254, 0.25)', padding: '6px 14px', borderRadius: '20px' }}>
-              <span className="pulse-dot" style={{ backgroundColor: isRealData ? '#10b981' : '#00F2FE' }}></span>
-              <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: isRealData ? '#10b981' : 'var(--af-cyan)', fontFamily: 'var(--font-mono)' }}>
+            <div className="flex items-center gap-2" style={{ backgroundColor: isRealData ? 'rgba(16, 185, 129, 0.08)' : 'rgba(59, 130, 246, 0.08)', border: isRealData ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(59, 130, 246, 0.25)', padding: '6px 14px', borderRadius: '20px' }}>
+              <span className="pulse-dot" style={{ backgroundColor: isRealData ? '#10b981' : 'var(--accent)' }}></span>
+              <span style={{ fontSize: '0.875rem', fontWeight: 600, color: isRealData ? '#10b981' : 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
                 {isRealData ? `盤後 AI 掃描 · ${marketType === 'TW' ? '台股連線中' : '美股連線中'}` : 'Demo · 靜態高保真數據'}
               </span>
             </div>
             {/* AI 模型版本徽章 */}
             {modelAuc && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(168, 85, 247, 0.08)', border: '1px solid rgba(168, 85, 247, 0.2)', padding: '4px 12px', borderRadius: '12px' }}>
-                <Activity size={12} color="#a855f7" />
-                <span style={{ fontSize: '0.75rem', color: '#a855f7', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(59, 130, 246, 0.08)', border: '1px solid var(--panel-border)', padding: '4px 12px', borderRadius: '12px' }}>
+                <Activity size={12} color="var(--accent)" />
+                <span style={{ fontSize: '0.875rem', color: 'var(--accent)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
                   {marketType === 'TW' ? 'RF + Triple Barrier' : 'Heuristics-US'} · AUC {modelAuc.toFixed(4)}
                 </span>
               </div>
@@ -692,43 +691,43 @@ export default function AlphaFalconPage() {
         </header>
 
         {/* AI 大腦資訊橫向統計列 */}
-        <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '2rem', padding: '0.875rem 1.25rem', backgroundColor: 'rgba(17, 19, 23, 0.6)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '2rem', padding: '0.875rem 1.25rem', backgroundColor: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Compass size={14} color="var(--af-cyan)" />
-            <span style={{ fontSize: '0.8125rem', color: '#9ca3af', fontFamily: 'var(--font-mono)' }}>監控宇宙</span>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#f9fafb', fontFamily: 'var(--font-mono)' }}>{stockCount} 檔</span>
+            <Compass size={14} color="var(--accent)" />
+            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>監控宇宙</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--foreground)', fontFamily: 'var(--font-mono)' }}>{stockCount} 檔</span>
           </div>
-          <div style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255,255,255,0.08)' }} />
+          <div style={{ width: '1px', height: '16px', backgroundColor: 'var(--glass)' }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldAlert size={14} color="var(--af-gold)" />
-            <span style={{ fontSize: '0.8125rem', color: '#9ca3af', fontFamily: 'var(--font-mono)' }}>策略停損</span>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#ffbd59', fontFamily: 'var(--font-mono)' }}>-15%</span>
+            <ShieldAlert size={14} color="#d97706" />
+            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>策略停損</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#d97706', fontFamily: 'var(--font-mono)' }}>-15%</span>
           </div>
-          <div style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255,255,255,0.08)' }} />
+          <div style={{ width: '1px', height: '16px', backgroundColor: 'var(--glass)' }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <TrendingUp size={14} color="var(--af-green)" />
-            <span style={{ fontSize: '0.8125rem', color: '#9ca3af', fontFamily: 'var(--font-mono)' }}>目標利潤</span>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#f87171', fontFamily: 'var(--font-mono)' }}>+50%</span>
+            <TrendingUp size={14} color="var(--up)" />
+            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>目標利潤</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--up)', fontFamily: 'var(--font-mono)' }}>+50%</span>
           </div>
-          <div style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255,255,255,0.08)' }} />
+          <div style={{ width: '1px', height: '16px', backgroundColor: 'var(--glass)' }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Calendar size={14} color="#a855f7" />
-            <span style={{ fontSize: '0.8125rem', color: '#9ca3af', fontFamily: 'var(--font-mono)' }}>預測窗口</span>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#a855f7', fontFamily: 'var(--font-mono)' }}>6 個月</span>
+            <Calendar size={14} color="var(--accent)" />
+            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>預測窗口</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>6 個月</span>
           </div>
           {scanTime && (
             <>
-              <div style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255,255,255,0.08)' }} />
+              <div style={{ width: '1px', height: '16px', backgroundColor: 'var(--glass)' }} />
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <RefreshCw size={14} color="#9ca3af" />
-                <span style={{ fontSize: '0.8125rem', color: '#9ca3af', fontFamily: 'var(--font-mono)' }}>掃描時間</span>
-                <span style={{ fontSize: '0.875rem', fontWeight: 600, color: '#f9fafb', fontFamily: 'var(--font-mono)' }}>{scanTime}</span>
+                <RefreshCw size={14} color="var(--text-muted)" />
+                <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>掃描時間</span>
+                <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--foreground)', fontFamily: 'var(--font-mono)' }}>{scanTime}</span>
               </div>
             </>
           )}
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '0.75rem', color: '#9ca3af', fontFamily: 'var(--font-mono)' }}>數據源</span>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--af-cyan)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>數據源</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
               {marketType === 'TW' ? 'TWSE · TPEx · yfinance · 投信' : 'NYSE · NASDAQ · S&P 500 · yfinance'}
             </span>
           </div>
@@ -774,14 +773,14 @@ export default function AlphaFalconPage() {
                   {marketType === 'TW' ? '營收爆發 / 三率三升' : '高成長爆發 / 超級季報'}
                 </button>
               </div>
-              <p style={{ fontSize: '0.8125rem', color: '#9ca3af' }}>
-                共篩選出 <strong style={{ color: '#00F2FE' }}>{filteredStocks.length}</strong> 檔符合暴漲潛力標的
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                共篩選出 <strong style={{ color: 'var(--accent)' }}>{filteredStocks.length}</strong> 檔符合暴漲潛力標的
               </p>
             </div>
 
             {/* 預測卡片網格 */}
             {loading ? (
-              <div style={{ textAlign: 'center', padding: '5rem', color: '#9ca3af' }}>
+              <div style={{ textAlign: 'center', padding: '5rem', color: 'var(--text-muted)' }}>
                 <RefreshCw size={24} className="sparkle-pulse" style={{ margin: '0 auto 1rem' }} />
                 <p>AI 量化數據載入中...</p>
               </div>
@@ -812,7 +811,7 @@ export default function AlphaFalconPage() {
                     <div className="card-metrics-grid">
                       <div>
                         <p className="metric-label">觸發策略類型</p>
-                        <p className="metric-value" style={{ color: '#00F2FE', fontWeight: 600 }}>{stock.triggerType}</p>
+                        <p className="metric-value" style={{ color: 'var(--accent)', fontWeight: 600 }}>{stock.triggerType}</p>
                       </div>
                       <div>
                         <p className="metric-label">相對強度強度 (RS)</p>
@@ -845,93 +844,93 @@ export default function AlphaFalconPage() {
               style={{ 
                 marginTop: '2.5rem', 
                 padding: '2rem', 
-                background: 'linear-gradient(135deg, rgba(13, 19, 31, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%)', 
-                border: '1px solid rgba(0, 242, 254, 0.2)',
+                background: 'var(--panel-bg)', 
+                border: '1px solid var(--panel-border)',
                 borderRadius: '16px' 
               }}
             >
-              <div className="flex justify-between items-center" style={{ marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '1rem' }}>
+              <div className="flex justify-between items-center" style={{ marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid var(--panel-border)', paddingBottom: '1rem' }}>
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#00F2FE', fontSize: '0.8125rem', fontWeight: 700, letterSpacing: '0.05em' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent)', fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.05em' }}>
                     <Layers size={16} />
                     <span>FEATURE ENGINEERING · QUANT SPACE</span>
                   </div>
-                  <h3 style={{ fontSize: '1.375rem', fontWeight: 800, color: '#f9fafb', marginTop: '0.25rem', margin: 0 }}>
+                  <h3 style={{ fontSize: '1.375rem', fontWeight: 800, color: 'var(--foreground)', marginTop: '0.25rem', margin: 0 }}>
                     三維特徵矩陣工程 (Feature Engineering)
                   </h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9ca3af', marginTop: '0.25rem' }}>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                     模型實時動態抓取並計算全市場個股之 8 大關鍵因子，構建隨機森林 (Random Forest) 特徵空間
                   </p>
                 </div>
-                <span className="tag" style={{ background: 'rgba(0, 242, 254, 0.1)', color: '#00F2FE', border: '1px solid rgba(0, 242, 254, 0.25)', padding: '6px 12px', fontSize: '0.8125rem' }}>
+                <span className="tag" style={{ background: 'rgba(59, 130, 246, 0.1)', color: 'var(--accent)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '6px 12px', fontSize: '0.875rem' }}>
                   8 大核心模型指標 ({marketType === 'TW' ? '台股模組' : '美股模組'})
                 </span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
                 {/* 1. 技術面維度 */}
-                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(0, 242, 254, 0.12)', borderRadius: '12px', padding: '1.25rem' }}>
+                <div style={{ background: 'var(--glass)', border: '1px solid rgba(59, 130, 246, 0.12)', borderRadius: '12px', padding: '1.25rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
-                    <div style={{ padding: '6px', background: 'rgba(0, 242, 254, 0.15)', borderRadius: '6px', color: '#00F2FE' }}>
+                    <div style={{ padding: '6px', background: 'rgba(59, 130, 246, 0.15)', borderRadius: '6px', color: 'var(--accent)' }}>
                       <TrendingUp size={16} />
                     </div>
-                    <h4 style={{ margin: 0, fontSize: '0.9375rem', color: '#00F2FE', fontWeight: 700 }}>
+                    <h4 style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--accent)', fontWeight: 700 }}>
                       技術面維度 (Technical)
                     </h4>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.8125rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.875rem' }}>
                     <div>
-                      <div style={{ fontWeight: 600, color: '#f3f4f6' }}>1. 技術面動能 (Momentum_3M)</div>
-                      <div style={{ color: '#9ca3af', marginTop: '2px' }}>近 60 日累積報酬率，衡量個股中短期強勢爆發力。</div>
+                      <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>1. 技術面動能 (Momentum_3M)</div>
+                      <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>近 60 日累積報酬率，衡量個股中短期強勢爆發力。</div>
                     </div>
                     <div>
-                      <div style={{ fontWeight: 600, color: '#f3f4f6' }}>2. 相對強度 Rating (RS_Rating)</div>
-                      <div style={{ color: '#9ca3af', marginTop: '2px' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>2. 相對強度 Rating (RS_Rating)</div>
+                      <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
                         {marketType === 'TW' ? '相對加權指數 (^TWII) 之相對表現強弱百分位。' : '相對標普 500 (^GSPC) / QQQ 大盤之相對表現強弱百分位。'}
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontWeight: 600, color: '#f3f4f6' }}>3. 52週高點距離 (Dist_To_52W_High)</div>
-                      <div style={{ color: '#9ca3af', marginTop: '2px' }}>最新收盤價與近 52 週最高價之距離，判斷創高突破型態。</div>
+                      <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>3. 52週高點距離 (Dist_To_52W_High)</div>
+                      <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>最新收盤價與近 52 週最高價之距離，判斷創高突破型態。</div>
                     </div>
                     <div>
-                      <div style={{ fontWeight: 600, color: '#f3f4f6' }}>4. 20日波動率百分位 (Volatility_20D_Percentile)</div>
-                      <div style={{ color: '#9ca3af', marginTop: '2px' }}>過去 240 日波動率百分位，精準偵測 VCP (Volatility Contraction Pattern) 波動收縮。</div>
+                      <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>4. 20日波動率百分位 (Volatility_20D_Percentile)</div>
+                      <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>過去 240 日波動率百分位，精準偵測 VCP (Volatility Contraction Pattern) 波動收縮。</div>
                     </div>
                   </div>
                 </div>
 
                 {/* 2. 籌碼面維度 */}
-                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(168, 85, 247, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
+                <div style={{ background: 'var(--glass)', border: '1px solid rgba(59, 130, 246, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
-                    <div style={{ padding: '6px', background: 'rgba(168, 85, 247, 0.15)', borderRadius: '6px', color: '#a855f7' }}>
+                    <div style={{ padding: '6px', background: 'rgba(59, 130, 246, 0.15)', borderRadius: '6px', color: 'var(--accent)' }}>
                       <ShieldAlert size={16} />
                     </div>
-                    <h4 style={{ margin: 0, fontSize: '0.9375rem', color: '#a855f7', fontWeight: 700 }}>
+                    <h4 style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--accent)', fontWeight: 700 }}>
                       籌碼面維度 (Chip & Institutional)
                     </h4>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.8125rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.875rem' }}>
                     {marketType === 'TW' ? (
                       <>
                         <div>
-                          <div style={{ fontWeight: 600, color: '#f3f4f6' }}>5. 投信鎖碼力道 (Inst_Buy_5D_Ratio)</div>
-                          <div style={{ color: '#9ca3af', marginTop: '2px' }}>近 5 日投信買超張數佔發行總股本比例，鎖定法人建倉標的。</div>
+                          <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>5. 投信鎖碼力道 (Inst_Buy_5D_Ratio)</div>
+                          <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>近 5 日投信買超張數佔發行總股本比例，鎖定法人建倉標的。</div>
                         </div>
                         <div>
-                          <div style={{ fontWeight: 600, color: '#f3f4f6' }}>6. 投信連續買超天數 (Inst_Continuous_Buy)</div>
-                          <div style={{ color: '#9ca3af', marginTop: '2px' }}>法人連續買超天數與籌碼集中度續航力指標。</div>
+                          <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>6. 投信連續買超天數 (Inst_Continuous_Buy)</div>
+                          <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>法人連續買超天數與籌碼集中度續航力指標。</div>
                         </div>
                       </>
                     ) : (
                       <>
                         <div>
-                          <div style={{ fontWeight: 600, color: '#f3f4f6' }}>5. 機構持倉與 13F 變動 (Inst_Ownership_13F)</div>
-                          <div style={{ color: '#9ca3af', marginTop: '2px' }}>華爾街對沖基金與機構大戶持股比例及 13F 季報買超加碼趨勢。</div>
+                          <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>5. 機構持倉與 13F 變動 (Inst_Ownership_13F)</div>
+                          <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>華爾街對沖基金與機構大戶持股比例及 13F 季報買超加碼趨勢。</div>
                         </div>
                         <div>
-                          <div style={{ fontWeight: 600, color: '#f3f4f6' }}>6. 軋空天數與空頭回補比率 (Short_Squeeze_Ratio)</div>
-                          <div style={{ color: '#9ca3af', marginTop: '2px' }}>空頭餘額 (Short Interest) 佔比與融券回補天數 (Days to Cover) 軋空潛力。</div>
+                          <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>6. 軋空天數與空頭回補比率 (Short_Squeeze_Ratio)</div>
+                          <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>空頭餘額 (Short Interest) 佔比與融券回補天數 (Days to Cover) 軋空潛力。</div>
                         </div>
                       </>
                     )}
@@ -939,7 +938,7 @@ export default function AlphaFalconPage() {
                 </div>
 
                 {/* 3. 基本面維度 */}
-                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(16, 185, 129, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
+                <div style={{ background: 'var(--glass)', border: '1px solid rgba(16, 185, 129, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
                     <div style={{ padding: '6px', background: 'rgba(16, 185, 129, 0.15)', borderRadius: '6px', color: '#10b981' }}>
                       <Activity size={16} />
@@ -948,21 +947,21 @@ export default function AlphaFalconPage() {
                       基本面維度 (Fundamental)
                     </h4>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.8125rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.875rem' }}>
                     <div>
-                      <div style={{ fontWeight: 600, color: '#f3f4f6' }}>7. 營收年增率 (Revenue_YoY)</div>
-                      <div style={{ color: '#9ca3af', marginTop: '2px' }}>{marketType === 'TW' ? '最新單月營收較去年同期之年成長幅度。' : '最新單季營收較去年同期之年成長幅度。'}</div>
+                      <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>7. 營收年增率 (Revenue_YoY)</div>
+                      <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{marketType === 'TW' ? '最新單月營收較去年同期之年成長幅度。' : '最新單季營收較去年同期之年成長幅度。'}</div>
                     </div>
                     <div>
-                      <div style={{ fontWeight: 600, color: '#f3f4f6' }}>8. 營收動能加速度 (Revenue_MoM_Accel)</div>
-                      <div style={{ color: '#9ca3af', marginTop: '2px' }}>{marketType === 'TW' ? '當月營收年增率較上月之加速度差值，捕捉營利爆發拐點。' : '當季營收年增率較上季之加速度差值，捕捉營利爆發拐點。'}</div>
+                      <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>8. 營收動能加速度 (Revenue_MoM_Accel)</div>
+                      <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{marketType === 'TW' ? '當月營收年增率較上月之加速度差值，捕捉營利爆發拐點。' : '當季營收年增率較上季之加速度差值，捕捉營利爆發拐點。'}</div>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* 💡 點擊展開 8 大因子之金融學原理與量化學術依據 */}
-              <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px dashed rgba(255, 255, 255, 0.1)' }}>
+              <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px dashed var(--panel-border)' }}>
                 <button
                   onClick={() => setShowQuantTheory(!showQuantTheory)}
                   style={{
@@ -970,11 +969,11 @@ export default function AlphaFalconPage() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     width: '100%',
-                    background: 'rgba(0, 242, 254, 0.05)',
-                    border: '1px solid rgba(0, 242, 254, 0.2)',
+                    background: 'rgba(59, 130, 246, 0.05)',
+                    border: '1px solid var(--panel-border)',
                     padding: '0.75rem 1.25rem',
                     borderRadius: '10px',
-                    color: '#00F2FE',
+                    color: 'var(--accent)',
                     fontSize: '0.875rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -995,12 +994,12 @@ export default function AlphaFalconPage() {
                 </button>
 
                 {showQuantTheory && (
-                  <div className="animate-fade" style={{ marginTop: '1rem', background: 'rgba(10, 15, 26, 0.85)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', padding: '1.5rem', fontSize: '0.8125rem', lineHeight: '1.7', color: '#d1d5db' }}>
+                  <div className="animate-fade" style={{ marginTop: '1rem', background: 'var(--glass)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.5rem', fontSize: '0.875rem', lineHeight: '1.7', color: 'var(--foreground)' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
                       
                       {/* 技術面學術依據 */}
-                      <div style={{ background: 'rgba(255,255,255,0.01)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #00F2FE' }}>
-                        <h5 style={{ color: '#00F2FE', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
+                      <div style={{ background: 'var(--glass)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid var(--accent)' }}>
+                        <h5 style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
                           📈 1-4. 技術面動能與波動收縮學術原理
                         </h5>
                         <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -1011,8 +1010,8 @@ export default function AlphaFalconPage() {
                       </div>
 
                       {/* 籌碼面學術依據 */}
-                      <div style={{ background: 'rgba(255,255,255,0.01)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #a855f7' }}>
-                        <h5 style={{ color: '#a855f7', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
+                      <div style={{ background: 'var(--glass)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid var(--accent)' }}>
+                        <h5 style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
                           🏛️ 5-6. 法人籌碼鎖碼與軋空機制 (TW/US 差異)
                         </h5>
                         <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -1031,7 +1030,7 @@ export default function AlphaFalconPage() {
                       </div>
 
                       {/* 基本面學術依據 */}
-                      <div style={{ background: 'rgba(255,255,255,0.01)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #10b981' }}>
+                      <div style={{ background: 'var(--glass)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #10b981' }}>
                         <h5 style={{ color: '#10b981', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
                           ⚡ 7-8. 戴維斯雙擊與營收加速度 (Davis Double Play)
                         </h5>
@@ -1058,7 +1057,7 @@ export default function AlphaFalconPage() {
             <div className="flex flex-col gap-6">
               {/* 快速切換選單 */}
               <div className="glass-card" style={{ padding: '1.5rem' }}>
-                <h3 style={{ fontSize: '1.125rem', marginBottom: '1rem', color: '#9ca3af' }}>雷達個股快速切換</h3>
+                <h3 style={{ fontSize: '1.125rem', marginBottom: '1rem', color: 'var(--text-muted)' }}>雷達個股快速切換</h3>
                 <div className="flex flex-col gap-2">
                   {stocks.map(s => (
                     <button 
@@ -1078,7 +1077,7 @@ export default function AlphaFalconPage() {
 
               {/* 診斷詳情摘要 */}
               <div className="glass-card" style={{ padding: '1.75rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.25rem', color: '#ffbd59' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.25rem', color: '#d97706' }}>
                   <Info size={18} />
                   <h3 style={{ fontSize: '1.125rem', margin: 0 }}>多因子量化評估詳情</h3>
                 </div>
@@ -1086,7 +1085,7 @@ export default function AlphaFalconPage() {
                 <div className="flex flex-col gap-4">
                   <div className="detail-item">
                     <span className="detail-label">觸發信號</span>
-                    <span className="detail-val" style={{ color: '#00F2FE', fontWeight: 600 }}>{safeActiveStock.triggerType}</span>
+                    <span className="detail-val" style={{ color: 'var(--accent)', fontWeight: 600 }}>{safeActiveStock.triggerType}</span>
                   </div>
                   <div className="detail-item">
                     <span className="detail-label">長線產業題材</span>
@@ -1094,7 +1093,7 @@ export default function AlphaFalconPage() {
                   </div>
                   <div className="detail-item">
                     <span className="detail-label">{marketType === 'TW' ? '季度 EPS 加速度' : '季度營收增速 (YoY)'}</span>
-                    <span className="detail-val" style={{ color: '#4FACFE', fontWeight: 500 }}>{safeActiveStock.epsAcceleration}</span>
+                    <span className="detail-val" style={{ color: 'var(--accent)', fontWeight: 500 }}>{safeActiveStock.epsAcceleration}</span>
                   </div>
                   <div className="detail-item">
                     <span className="detail-label">{marketType === 'TW' ? '投信5日籌碼力道' : '軋空回補比率 (Short)'}</span>
@@ -1109,7 +1108,7 @@ export default function AlphaFalconPage() {
                 <div className="divider" style={{ margin: '1.5rem 0' }}></div>
 
                 {/* 操作風控參數 */}
-                <h4 style={{ fontSize: '0.875rem', color: '#9ca3af', marginBottom: '1rem', fontWeight: 600 }}>風控與操作目標（系統自動計算）</h4>
+                <h4 style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '1rem', fontWeight: 600 }}>風控與操作目標（系統自動計算）</h4>
                 <div className="risk-grid">
                   <div className="risk-card target">
                     <p className="risk-lbl">6個月目標價 (+50%)</p>
@@ -1137,13 +1136,13 @@ export default function AlphaFalconPage() {
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
                       {safeActiveStock.name} ({safeActiveStock.symbol}) 60日走勢圖與大盤對照
                     </h3>
-                    <p style={{ fontSize: '0.8125rem', color: '#9ca3af', marginTop: '0.25rem' }}>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                       對比大盤基準：{marketType === 'TW' ? '台灣加權指數 (^TWII)' : '美股標普 500 指數 (^GSPC)'}
                     </p>
                   </div>
-                  <div className="flex gap-4" style={{ fontSize: '0.8125rem' }}>
+                  <div className="flex gap-4" style={{ fontSize: '0.875rem' }}>
                     <div className="flex items-center gap-2">
-                      <span className="chart-legend-dot" style={{ backgroundColor: '#00F2FE' }}></span>
+                      <span className="chart-legend-dot" style={{ backgroundColor: 'var(--accent)' }}></span>
                       <span>個股股價走勢</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1156,10 +1155,10 @@ export default function AlphaFalconPage() {
                 <div style={{ width: '100%', height: '350px' }}>
                   <ResponsiveContainer>
                     <LineChart data={safeActiveStock.chartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#161e2e" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--panel-border)" vertical={false} />
                       <XAxis 
                         dataKey="date" 
-                        stroke="#6b7280" 
+                        stroke="var(--text-muted)" 
                         fontSize={11} 
                         tickLine={false} 
                         axisLine={false}
@@ -1170,7 +1169,7 @@ export default function AlphaFalconPage() {
                         minTickGap={25}
                       />
                       <YAxis 
-                        stroke="#6b7280" 
+                        stroke="var(--text-muted)" 
                         fontSize={11} 
                         tickLine={false} 
                         axisLine={false}
@@ -1178,18 +1177,18 @@ export default function AlphaFalconPage() {
                         tickFormatter={(val) => `${marketType === 'TW' ? 'NT$' : '$'}${val}`}
                       />
                       <Tooltip 
-                        contentStyle={{ backgroundColor: '#0d131f', border: '1px solid #1f2a3f', borderRadius: '10px' }}
+                        contentStyle={{ backgroundColor: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '10px' }}
                         itemStyle={{ fontSize: '12px' }}
-                        labelStyle={{ color: '#9ca3af', marginBottom: '8px' }}
+                        labelStyle={{ color: 'var(--text-muted)', marginBottom: '8px' }}
                       />
                       <Line 
                         type="monotone" 
                         dataKey="value" 
                         name={safeActiveStock.name}
-                        stroke="#00F2FE" 
+                        stroke="var(--accent)" 
                         strokeWidth={3} 
                         dot={false}
-                        activeDot={{ r: 6, fill: '#00F2FE' }}
+                        activeDot={{ r: 6, fill: 'var(--accent)' }}
                       />
                       <Line 
                         type="monotone" 
@@ -1212,7 +1211,7 @@ export default function AlphaFalconPage() {
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
                     AI 預測可解釋性分析 (SHAP 特徵貢獻度)
                   </h3>
-                  <p style={{ fontSize: '0.8125rem', color: '#9ca3af', marginTop: '0.25rem' }}>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                     數值代表該特徵指標對「上漲 50% 的預測機率」所帶來的百分點增減效應。
                   </p>
                 </div>
@@ -1224,10 +1223,10 @@ export default function AlphaFalconPage() {
                       layout="vertical"
                       margin={{ top: 5, right: 30, left: 10, bottom: 5 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#161e2e" horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--panel-border)" horizontal={false} />
                       <XAxis 
                         type="number" 
-                        stroke="#6b7280" 
+                        stroke="var(--text-muted)" 
                         fontSize={11}
                         tickLine={false} 
                         axisLine={false}
@@ -1236,14 +1235,14 @@ export default function AlphaFalconPage() {
                       <YAxis 
                         type="category" 
                         dataKey="name" 
-                        stroke="#f3f4f6" 
+                        stroke="var(--foreground)" 
                         fontSize={11}
                         width={210}
                         tickLine={false} 
                         axisLine={false}
                       />
                       <Tooltip 
-                        contentStyle={{ backgroundColor: '#0d131f', border: '1px solid #1f2a3f', borderRadius: '10px' }}
+                        contentStyle={{ backgroundColor: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '10px' }}
                         itemStyle={{ fontSize: '12px' }}
                         formatter={(value) => [`${Number(value) > 0 ? '+' : ''}${value}% 貢獻度`, 'SHAP 值']}
                       />
@@ -1258,12 +1257,12 @@ export default function AlphaFalconPage() {
                       
                       <defs>
                         <linearGradient id="positiveGradient" x1="0" y1="0" x2="1" y2="0">
-                          <stop offset="0%" stopColor="#4FACFE" />
-                          <stop offset="100%" stopColor="#00F2FE" />
+                          <stop offset="0%" stopColor="var(--accent)" />
+                          <stop offset="100%" stopColor="var(--accent)" />
                         </linearGradient>
                         <linearGradient id="negativeGradient" x1="0" y1="0" x2="1" y2="0">
-                          <stop offset="0%" stopColor="#ef4444" />
-                          <stop offset="100%" stopColor="#f87171" />
+                          <stop offset="0%" stopColor="var(--up)" />
+                          <stop offset="100%" stopColor="var(--up)" />
                         </linearGradient>
                       </defs>
                     </BarChart>
@@ -1277,93 +1276,93 @@ export default function AlphaFalconPage() {
                 style={{ 
                   marginTop: '2.5rem', 
                   padding: '2rem', 
-                  background: 'linear-gradient(135deg, rgba(13, 19, 31, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%)', 
-                  border: '1px solid rgba(0, 242, 254, 0.2)',
+                  background: 'var(--panel-bg)', 
+                  border: '1px solid var(--panel-border)',
                   borderRadius: '16px' 
                 }}
               >
-                <div className="flex justify-between items-center" style={{ marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '1rem' }}>
+                <div className="flex justify-between items-center" style={{ marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid var(--panel-border)', paddingBottom: '1rem' }}>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#00F2FE', fontSize: '0.8125rem', fontWeight: 700, letterSpacing: '0.05em' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent)', fontSize: '0.875rem', fontWeight: 700, letterSpacing: '0.05em' }}>
                       <Layers size={16} />
                       <span>FEATURE ENGINEERING · QUANT SPACE</span>
                     </div>
-                    <h3 style={{ fontSize: '1.375rem', fontWeight: 800, color: '#f9fafb', marginTop: '0.25rem', margin: 0 }}>
+                    <h3 style={{ fontSize: '1.375rem', fontWeight: 800, color: 'var(--foreground)', marginTop: '0.25rem', margin: 0 }}>
                       三維特徵矩陣工程 (Feature Engineering)
                     </h3>
-                    <p style={{ fontSize: '0.875rem', color: '#9ca3af', marginTop: '0.25rem' }}>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                       模型實時動態抓取並計算全市場個股之 8 大關鍵因子，構建隨機森林 (Random Forest) 特徵空間
                     </p>
                   </div>
-                  <span className="tag" style={{ background: 'rgba(0, 242, 254, 0.1)', color: '#00F2FE', border: '1px solid rgba(0, 242, 254, 0.25)', padding: '6px 12px', fontSize: '0.8125rem' }}>
+                  <span className="tag" style={{ background: 'rgba(59, 130, 246, 0.1)', color: 'var(--accent)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '6px 12px', fontSize: '0.875rem' }}>
                     8 大核心模型指標 ({marketType === 'TW' ? '台股模組' : '美股模組'})
                   </span>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
                   {/* 1. 技術面維度 */}
-                  <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(0, 242, 254, 0.12)', borderRadius: '12px', padding: '1.25rem' }}>
+                  <div style={{ background: 'var(--glass)', border: '1px solid rgba(59, 130, 246, 0.12)', borderRadius: '12px', padding: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
-                      <div style={{ padding: '6px', background: 'rgba(0, 242, 254, 0.15)', borderRadius: '6px', color: '#00F2FE' }}>
+                      <div style={{ padding: '6px', background: 'rgba(59, 130, 246, 0.15)', borderRadius: '6px', color: 'var(--accent)' }}>
                         <TrendingUp size={16} />
                       </div>
-                      <h4 style={{ margin: 0, fontSize: '0.9375rem', color: '#00F2FE', fontWeight: 700 }}>
+                      <h4 style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--accent)', fontWeight: 700 }}>
                         技術面維度 (Technical)
                       </h4>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.8125rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.875rem' }}>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#f3f4f6' }}>1. 技術面動能 (Momentum_3M)</div>
-                        <div style={{ color: '#9ca3af', marginTop: '2px' }}>近 60 日累積報酬率，衡量個股中短期強勢爆發力。</div>
+                        <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>1. 技術面動能 (Momentum_3M)</div>
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>近 60 日累積報酬率，衡量個股中短期強勢爆發力。</div>
                       </div>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#f3f4f6' }}>2. 相對強度 Rating (RS_Rating)</div>
-                        <div style={{ color: '#9ca3af', marginTop: '2px' }}>
+                        <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>2. 相對強度 Rating (RS_Rating)</div>
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
                           {marketType === 'TW' ? '相對加權指數 (^TWII) 之相對表現強弱百分位。' : '相對標普 500 (^GSPC) / QQQ 大盤之相對表現強弱百分位。'}
                         </div>
                       </div>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#f3f4f6' }}>3. 52週高點距離 (Dist_To_52W_High)</div>
-                        <div style={{ color: '#9ca3af', marginTop: '2px' }}>最新收盤價與近 52 週最高價之距離，判斷創高突破型態。</div>
+                        <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>3. 52週高點距離 (Dist_To_52W_High)</div>
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>最新收盤價與近 52 週最高價之距離，判斷創高突破型態。</div>
                       </div>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#f3f4f6' }}>4. 20日波動率百分位 (Volatility_20D_Percentile)</div>
-                        <div style={{ color: '#9ca3af', marginTop: '2px' }}>過去 240 日波動率百分位，精準偵測 VCP (Volatility Contraction Pattern) 波動收縮。</div>
+                        <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>4. 20日波動率百分位 (Volatility_20D_Percentile)</div>
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>過去 240 日波動率百分位，精準偵測 VCP (Volatility Contraction Pattern) 波動收縮。</div>
                       </div>
                     </div>
                   </div>
 
                   {/* 2. 籌碼面維度 */}
-                  <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(168, 85, 247, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
+                  <div style={{ background: 'var(--glass)', border: '1px solid rgba(59, 130, 246, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
-                      <div style={{ padding: '6px', background: 'rgba(168, 85, 247, 0.15)', borderRadius: '6px', color: '#a855f7' }}>
+                      <div style={{ padding: '6px', background: 'rgba(59, 130, 246, 0.15)', borderRadius: '6px', color: 'var(--accent)' }}>
                         <ShieldAlert size={16} />
                       </div>
-                      <h4 style={{ margin: 0, fontSize: '0.9375rem', color: '#a855f7', fontWeight: 700 }}>
+                      <h4 style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--accent)', fontWeight: 700 }}>
                         籌碼面維度 (Chip & Institutional)
                       </h4>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.8125rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.875rem' }}>
                       {marketType === 'TW' ? (
                         <>
                           <div>
-                            <div style={{ fontWeight: 600, color: '#f3f4f6' }}>5. 投信鎖碼力道 (Inst_Buy_5D_Ratio)</div>
-                            <div style={{ color: '#9ca3af', marginTop: '2px' }}>近 5 日投信買超張數佔發行總股本比例，鎖定法人建倉標的。</div>
+                            <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>5. 投信鎖碼力道 (Inst_Buy_5D_Ratio)</div>
+                            <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>近 5 日投信買超張數佔發行總股本比例，鎖定法人建倉標的。</div>
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, color: '#f3f4f6' }}>6. 投信連續買超天數 (Inst_Continuous_Buy)</div>
-                            <div style={{ color: '#9ca3af', marginTop: '2px' }}>法人連續買超天數與籌碼集中度續航力指標。</div>
+                            <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>6. 投信連續買超天數 (Inst_Continuous_Buy)</div>
+                            <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>法人連續買超天數與籌碼集中度續航力指標。</div>
                           </div>
                         </>
                       ) : (
                         <>
                           <div>
-                            <div style={{ fontWeight: 600, color: '#f3f4f6' }}>5. 機構持倉與 13F 變動 (Inst_Ownership_13F)</div>
-                            <div style={{ color: '#9ca3af', marginTop: '2px' }}>華爾街對沖基金與機構大戶持股比例及 13F 季報買超加碼趨勢。</div>
+                            <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>5. 機構持倉與 13F 變動 (Inst_Ownership_13F)</div>
+                            <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>華爾街對沖基金與機構大戶持股比例及 13F 季報買超加碼趨勢。</div>
                           </div>
                           <div>
-                            <div style={{ fontWeight: 600, color: '#f3f4f6' }}>6. 軋空天數與空頭回補比率 (Short_Squeeze_Ratio)</div>
-                            <div style={{ color: '#9ca3af', marginTop: '2px' }}>空頭餘額 (Short Interest) 佔比與融券回補天數 (Days to Cover) 軋空潛力。</div>
+                            <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>6. 軋空天數與空頭回補比率 (Short_Squeeze_Ratio)</div>
+                            <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>空頭餘額 (Short Interest) 佔比與融券回補天數 (Days to Cover) 軋空潛力。</div>
                           </div>
                         </>
                       )}
@@ -1371,7 +1370,7 @@ export default function AlphaFalconPage() {
                   </div>
 
                   {/* 3. 基本面維度 */}
-                  <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(16, 185, 129, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
+                  <div style={{ background: 'var(--glass)', border: '1px solid rgba(16, 185, 129, 0.15)', borderRadius: '12px', padding: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
                       <div style={{ padding: '6px', background: 'rgba(16, 185, 129, 0.15)', borderRadius: '6px', color: '#10b981' }}>
                         <Activity size={16} />
@@ -1380,21 +1379,21 @@ export default function AlphaFalconPage() {
                         基本面維度 (Fundamental)
                       </h4>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.8125rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', fontSize: '0.875rem' }}>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#f3f4f6' }}>7. 營收年增率 (Revenue_YoY)</div>
-                        <div style={{ color: '#9ca3af', marginTop: '2px' }}>{marketType === 'TW' ? '最新單月營收較去年同期之年成長幅度。' : '最新單季營收較去年同期之年成長幅度。'}</div>
+                        <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>7. 營收年增率 (Revenue_YoY)</div>
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{marketType === 'TW' ? '最新單月營收較去年同期之年成長幅度。' : '最新單季營收較去年同期之年成長幅度。'}</div>
                       </div>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#f3f4f6' }}>8. 營收動能加速度 (Revenue_MoM_Accel)</div>
-                        <div style={{ color: '#9ca3af', marginTop: '2px' }}>{marketType === 'TW' ? '當月營收年增率較上月之加速度差值，捕捉營利爆發拐點。' : '當季營收年增率較上季之加速度差值，捕捉營利爆發拐點。'}</div>
+                        <div style={{ fontWeight: 600, color: 'var(--foreground)' }}>8. 營收動能加速度 (Revenue_MoM_Accel)</div>
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{marketType === 'TW' ? '當月營收年增率較上月之加速度差值，捕捉營利爆發拐點。' : '當季營收年增率較上季之加速度差值，捕捉營利爆發拐點。'}</div>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* 💡 點擊展開 8 大因子之金融學原理與量化學術依據 */}
-                <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px dashed rgba(255, 255, 255, 0.1)' }}>
+                <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px dashed var(--panel-border)' }}>
                   <button
                     onClick={() => setShowQuantTheory(!showQuantTheory)}
                     style={{
@@ -1402,11 +1401,11 @@ export default function AlphaFalconPage() {
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       width: '100%',
-                      background: 'rgba(0, 242, 254, 0.05)',
-                      border: '1px solid rgba(0, 242, 254, 0.2)',
+                      background: 'rgba(59, 130, 246, 0.05)',
+                      border: '1px solid var(--panel-border)',
                       padding: '0.75rem 1.25rem',
                       borderRadius: '10px',
-                      color: '#00F2FE',
+                      color: 'var(--accent)',
                       fontSize: '0.875rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1427,12 +1426,12 @@ export default function AlphaFalconPage() {
                   </button>
 
                   {showQuantTheory && (
-                    <div className="animate-fade" style={{ marginTop: '1rem', background: 'rgba(10, 15, 26, 0.85)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', padding: '1.5rem', fontSize: '0.8125rem', lineHeight: '1.7', color: '#d1d5db' }}>
+                    <div className="animate-fade" style={{ marginTop: '1rem', background: 'var(--glass)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1.5rem', fontSize: '0.875rem', lineHeight: '1.7', color: 'var(--foreground)' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
                         
                         {/* 技術面學術依據 */}
-                        <div style={{ background: 'rgba(255,255,255,0.01)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #00F2FE' }}>
-                          <h5 style={{ color: '#00F2FE', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
+                        <div style={{ background: 'var(--glass)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid var(--accent)' }}>
+                          <h5 style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
                             📈 1-4. 技術面動能與波動收縮學術原理
                           </h5>
                           <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -1443,8 +1442,8 @@ export default function AlphaFalconPage() {
                         </div>
 
                         {/* 籌碼面學術依據 */}
-                        <div style={{ background: 'rgba(255,255,255,0.01)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #a855f7' }}>
-                          <h5 style={{ color: '#a855f7', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
+                        <div style={{ background: 'var(--glass)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid var(--accent)' }}>
+                          <h5 style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
                             🏛️ 5-6. 法人籌碼鎖碼與軋空機制 (TW/US 差異)
                           </h5>
                           <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -1463,7 +1462,7 @@ export default function AlphaFalconPage() {
                         </div>
 
                         {/* 基本面學術依據 */}
-                        <div style={{ background: 'rgba(255,255,255,0.01)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #10b981' }}>
+                        <div style={{ background: 'var(--glass)', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid #10b981' }}>
                           <h5 style={{ color: '#10b981', fontWeight: 700, fontSize: '0.875rem', marginTop: 0, marginBottom: '0.5rem' }}>
                             ⚡ 7-8. 戴維斯雙擊與營收加速度 (Davis Double Play)
                           </h5>
@@ -1524,7 +1523,7 @@ export default function AlphaFalconPage() {
               <div className="glass-card" style={{ padding: '1.75rem' }}>
                 <div style={{ marginBottom: '1.5rem' }}>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>飆股預測策略長期權益增長曲線</h3>
-                  <p style={{ fontSize: '0.8125rem', color: '#9ca3af', marginTop: '0.25rem' }}>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                     時間區間：2021-01 至 2026-05。初始資金以 1.0 縮放，對比基準指數表現。
                   </p>
                 </div>
@@ -1532,11 +1531,11 @@ export default function AlphaFalconPage() {
                 <div style={{ width: '100%', height: '320px' }}>
                   <ResponsiveContainer>
                     <LineChart data={backtestData ? backtestData.equityCurve : BACKTEST_EQUITY_CURVE}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#161e2e" vertical={false} />
-                      <XAxis dataKey="date" stroke="#6b7280" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="#6b7280" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `${val}x`} />
-                      <Tooltip contentStyle={{ backgroundColor: '#0d131f', border: '1px solid #1f2a3f', borderRadius: '10px' }} />
-                      <Line type="monotone" dataKey="value" name="AlphaFalcon 策略" stroke="#00F2FE" strokeWidth={3} dot={{ r: 2 }} activeDot={{ r: 6 }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--panel-border)" vertical={false} />
+                      <XAxis dataKey="date" stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `${val}x`} />
+                      <Tooltip contentStyle={{ backgroundColor: 'var(--panel-bg)', border: '1px solid var(--panel-border)', borderRadius: '10px' }} />
+                      <Line type="monotone" dataKey="value" name="AlphaFalcon 策略" stroke="var(--accent)" strokeWidth={3} dot={{ r: 2 }} activeDot={{ r: 6 }} />
                       <Line type="monotone" dataKey="benchmark_value" name={marketType === 'TW' ? '加權指數' : '標普 500'} stroke="#64748b" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
@@ -1566,13 +1565,13 @@ export default function AlphaFalconPage() {
                         return (
                           <tr key={p.year}>
                             <td style={{ fontWeight: 600 }}>{p.year}</td>
-                            <td style={{ textAlign: 'right', color: alpha >= 0 ? '#f87171' : '#34d399', fontWeight: 'bold' }}>
+                            <td style={{ textAlign: 'right', color: alpha >= 0 ? 'var(--up)' : 'var(--down)', fontWeight: 'bold' }}>
                               {alpha >= 0 ? '+' : ''}{alpha.toFixed(1)}%
                             </td>
-                            <td style={{ textAlign: 'right', color: bench >= 0 ? '#9ca3af' : '#34d399' }}>
+                            <td style={{ textAlign: 'right', color: bench >= 0 ? 'var(--text-muted)' : 'var(--down)' }}>
                               {bench >= 0 ? '+' : ''}{bench.toFixed(1)}%
                             </td>
-                            <td style={{ textAlign: 'right', color: '#00F2FE', fontWeight: 600 }}>
+                            <td style={{ textAlign: 'right', color: 'var(--accent)', fontWeight: 600 }}>
                               {diff >= 0 ? '+' : ''}{diff.toFixed(1)}%
                             </td>
                           </tr>
@@ -1610,11 +1609,11 @@ export default function AlphaFalconPage() {
                         <tr key={idx}>
                           <td><span className="stock-symbol-tag">{record.symbol}</span> {record.name}</td>
                           <td>{record.date}</td>
-                          <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>{record.probability}%</td>
+                          <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>{record.probability}%</td>
                           <td>{record.triggerType}</td>
                           <td style={{ textAlign: 'right' }}>{marketType === 'TW' ? 'NT$' : 'US$'} {record.entryPrice}</td>
                           <td style={{ textAlign: 'right' }}>{marketType === 'TW' ? 'NT$' : 'US$'} {record.peakPrice}</td>
-                          <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+{record.gain}%</td>
+                          <td style={{ textAlign: 'right', color: 'var(--up)', fontWeight: 'bold' }}>+{record.gain}%</td>
                           <td style={{ textAlign: 'center' }}><span className="success-tag">{record.status}</span></td>
                         </tr>
                       ))}
@@ -1638,31 +1637,31 @@ export default function AlphaFalconPage() {
                       <tr>
                         <td><span className="stock-symbol-tag">2368</span> 金像電</td>
                         <td>2023-05-12</td>
-                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>89.5%</td>
+                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>89.5%</td>
                         <td>投信鎖碼 + 營收加速</td>
                         <td style={{ textAlign: 'right' }}>NT$ 112.5</td>
                         <td style={{ textAlign: 'right' }}>NT$ 214.0</td>
-                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+90.2%</td>
+                        <td style={{ textAlign: 'right', color: 'var(--up)', fontWeight: 'bold' }}>+90.2%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
                         <td><span className="stock-symbol-tag">3035</span> 智原</td>
                         <td>2023-07-05</td>
-                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>84.2%</td>
+                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>84.2%</td>
                         <td>VCP 圖表突破</td>
                         <td style={{ textAlign: 'right' }}>NT$ 188.0</td>
                         <td style={{ textAlign: 'right' }}>NT$ 382.5</td>
-                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+103.4%</td>
+                        <td style={{ textAlign: 'right', color: 'var(--up)', fontWeight: 'bold' }}>+103.4%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
                         <td><span className="stock-symbol-tag">3583</span> 辛耘</td>
                         <td>2024-01-18</td>
-                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>87.8%</td>
+                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>87.8%</td>
                         <td>CoWoS題材 + 投信鎖碼</td>
                         <td style={{ textAlign: 'right' }}>NT$ 164.0</td>
                         <td style={{ textAlign: 'right' }}>NT$ 342.0</td>
-                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+108.5%</td>
+                        <td style={{ textAlign: 'right', color: 'var(--up)', fontWeight: 'bold' }}>+108.5%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                     </tbody>
@@ -1685,31 +1684,31 @@ export default function AlphaFalconPage() {
                       <tr>
                         <td><span className="stock-symbol-tag">NVDA</span> 輝達</td>
                         <td>2023-05-24</td>
-                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>92.5%</td>
+                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>92.5%</td>
                         <td>超級季報 + VCP突破</td>
                         <td style={{ textAlign: 'right' }}>US$ 305.0</td>
                         <td style={{ textAlign: 'right' }}>US$ 974.0</td>
-                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+219.3%</td>
+                        <td style={{ textAlign: 'right', color: 'var(--up)', fontWeight: 'bold' }}>+219.3%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
                         <td><span className="stock-symbol-tag">PLTR</span> 帕蘭泰爾</td>
                         <td>2024-02-06</td>
-                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>86.4%</td>
+                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>86.4%</td>
                         <td>AIP爆發 + 機構加碼</td>
                         <td style={{ textAlign: 'right' }}>US$ 16.8</td>
                         <td style={{ textAlign: 'right' }}>US$ 45.0</td>
-                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+167.8%</td>
+                        <td style={{ textAlign: 'right', color: 'var(--up)', fontWeight: 'bold' }}>+167.8%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
                         <td><span className="stock-symbol-tag">SMCI</span> 美超微</td>
                         <td>2023-11-15</td>
-                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>88.2%</td>
+                        <td style={{ textAlign: 'center', fontWeight: 'bold', color: 'var(--accent)' }}>88.2%</td>
                         <td>液冷散熱 VCP 頸線突破</td>
                         <td style={{ textAlign: 'right' }}>US$ 265.0</td>
                         <td style={{ textAlign: 'right' }}>US$ 1229.0</td>
-                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+363.7%</td>
+                        <td style={{ textAlign: 'right', color: 'var(--up)', fontWeight: 'bold' }}>+363.7%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                     </tbody>
@@ -1726,489 +1725,90 @@ export default function AlphaFalconPage() {
 
       {/* --- Glassmorphism 專用 CSS 樣式定義 --- */}
       <style jsx>{`
-        .glow-background {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 600px;
-          background: 
-            radial-gradient(circle at 10% 20%, rgba(0, 242, 254, 0.05) 0%, transparent 40%),
-            radial-gradient(circle at 80% 50%, rgba(127, 0, 255, 0.06) 0%, transparent 50%),
-            radial-gradient(circle at 50% -10%, rgba(59, 130, 246, 0.05) 0%, transparent 60%);
-          pointer-events: none;
-          z-index: 0;
-        }
-
-        .pulse-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          display: inline-block;
-          animation: pulse 1.5s infinite ease-in-out;
-        }
-
-        @keyframes pulse {
-          0% { transform: scale(0.9); opacity: 0.6; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
-          50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-          100% { transform: scale(0.9); opacity: 0.6; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-
-        .sparkle-pulse {
-          animation: sparkle 2s infinite ease-in-out;
-        }
-
-        @keyframes sparkle {
-          0%, 100% { opacity: 0.7; transform: scale(1); }
-          50% { opacity: 1; transform: scale(1.15); filter: drop-shadow(0 0 4px #00F2FE); }
-        }
-
-        /* 雙市場切換 CSS */
-        .market-switch-container {
-          display: flex;
-          background: rgba(17, 22, 33, 0.75);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          padding: 4px;
-          border-radius: 20px;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        .market-switch-btn {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          background: transparent;
-          color: #9ca3af;
-          border: none;
-          padding: 6px 16px;
-          font-size: 0.8125rem;
-          font-weight: 700;
-          cursor: pointer;
-          border-radius: 16px;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .market-switch-btn:hover {
-          color: #ffffff;
-        }
-
-        .market-switch-btn.active {
-          color: #ffffff;
-          background: rgba(0, 242, 254, 0.12);
-          box-shadow: inset 0 0 8px rgba(0, 242, 254, 0.15);
-          border: 1px solid rgba(0, 242, 254, 0.25);
-        }
-
-        /* Tabs Menu */
-        .tab-menu {
-          display: flex;
-          gap: 12px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-          padding-bottom: 8px;
-          overflow-x: auto;
-        }
-
-        .tab-btn {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          background: transparent;
-          color: #9ca3af;
-          border: none;
-          padding: 10px 20px;
-          font-size: 0.9375rem;
-          font-weight: 600;
-          cursor: pointer;
-          border-radius: 8px;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .tab-btn:hover {
-          color: #f3f4f6;
-          background: rgba(255, 255, 255, 0.03);
-        }
-
-        .tab-btn.active {
-          color: #00F2FE;
-          background: rgba(0, 242, 254, 0.06);
-          box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.1);
-          border: 1px solid rgba(0, 242, 254, 0.2);
-        }
-
-        /* Chips */
-        .chip {
-          padding: 6px 16px;
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          color: #9ca3af;
-          font-size: 0.8125rem;
-          font-weight: 500;
-          border-radius: 20px;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          white-space: nowrap;
-        }
-
-        .chip:hover, .chip.active {
-          background: rgba(0, 242, 254, 0.1);
-          border-color: #00F2FE;
-          color: #ffffff;
-        }
-
-        /* Glassmorphism Cards */
-        .glass-card {
-          background: rgba(17, 22, 33, 0.65);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.06);
-          border-radius: 16px;
-          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          position: relative;
-          overflow: hidden;
-        }
-
-        .stock-card {
-          padding: 1.75rem;
-          cursor: pointer;
-        }
-
-        .stock-card:hover {
-          transform: translateY(-6px);
-          border-color: rgba(0, 242, 254, 0.35);
-          box-shadow: 
-            0 12px 40px 0 rgba(0, 242, 254, 0.1),
-            inset 0 0 15px rgba(0, 242, 254, 0.05);
-        }
-
-        .stock-card.selected {
-          border-color: #00F2FE;
-          background: rgba(0, 242, 254, 0.03);
-          box-shadow: 
-            0 12px 40px 0 rgba(0, 242, 254, 0.15),
-            inset 0 0 20px rgba(0, 242, 254, 0.08);
-        }
-
-        .card-glare {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 100%;
-          background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
-          pointer-events: none;
-        }
-
-        /* Grid layouts */
-        .stocks-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-          gap: 1.5rem;
-        }
-
-        .grid-layout {
-          display: grid;
-          grid-template-columns: 360px 1fr;
-          gap: 1.5rem;
-        }
-
-        @media (max-width: 1024px) {
-          .grid-layout {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        /* Card Elements */
-        .stock-symbol-tag {
-          font-size: 0.75rem;
-          font-weight: 700;
-          color: #9ca3af;
-          background: rgba(255, 255, 255, 0.08);
-          padding: 2px 8px;
-          border-radius: 4px;
-          letter-spacing: 0.05em;
-        }
-
-        .stock-name-title {
-          font-size: 1.5rem;
-          font-weight: 800;
-          margin-top: 0.5rem;
-          color: #ffffff;
-        }
-
-        .probability-badge {
-          background: linear-gradient(135deg, rgba(127, 0, 255, 0.15) 0%, rgba(0, 242, 254, 0.15) 100%);
-          border: 1px solid rgba(0, 242, 254, 0.25);
-          padding: 8px 12px;
-          border-radius: 12px;
-          text-align: right;
-          box-shadow: 0 0 15px rgba(0, 242, 254, 0.1);
-        }
-
-        .probability-num {
-          display: block;
-          font-size: 1.375rem;
-          font-weight: 900;
-          color: #00F2FE;
-          line-height: 1;
-        }
-
-        .probability-label {
-          font-size: 0.6875rem;
-          color: #9ca3af;
-          font-weight: 500;
-          margin-top: 2px;
-          display: block;
-        }
-
-        .stock-theme-box {
-          font-size: 0.8125rem;
-          color: #9ca3af;
-          background: rgba(0, 242, 254, 0.04);
-          border-left: 2.5px solid #00F2FE;
-          padding: 6px 12px;
-          border-radius: 0 6px 6px 0;
-          margin-top: 1rem;
-        }
-
-        .divider {
-          height: 1px;
-          background: rgba(255, 255, 255, 0.08);
-        }
-
-        .card-metrics-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 1rem;
-        }
-
-        .metric-label {
-          font-size: 0.6875rem;
-          color: #6b7280;
-          margin-bottom: 2px;
-        }
-
-        .metric-value {
-          font-size: 0.875rem;
-          color: #e5e7eb;
-          font-weight: 500;
-        }
-
-        .card-footer {
-          margin-top: 1.5rem;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 0.75rem;
-          color: #6b7280;
-          font-weight: 600;
-          transition: color 0.2s;
-        }
-
-        .stock-card:hover .card-footer {
-          color: #00F2FE;
-        }
-
-        /* Quick Switch List */
-        .quick-switch-item {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 10px 14px;
-          background: rgba(255, 255, 255, 0.02);
-          border: 1px solid rgba(255, 255, 255, 0.06);
-          border-radius: 8px;
-          color: #9ca3af;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          width: 100%;
-          text-align: left;
-        }
-
-        .quick-switch-item:hover {
-          background: rgba(255, 255, 255, 0.05);
-          border-color: rgba(255, 255, 255, 0.15);
-          color: #f3f4f6;
-        }
-
-        .quick-switch-item.active {
-          background: rgba(0, 242, 254, 0.08);
-          border-color: #00F2FE;
-          color: #ffffff;
-          box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.08);
-        }
-
-        .switch-symbol {
-          font-size: 0.75rem;
-          background: rgba(255, 255, 255, 0.08);
-          padding: 1px 6px;
-          border-radius: 4px;
-          font-weight: 700;
-        }
-
-        .switch-name {
-          font-weight: 600;
-        }
-
-        .switch-prob {
-          font-size: 0.8125rem;
-          font-weight: 700;
-          color: #00F2FE;
-        }
-
-        /* Detail evaluation box */
-        .detail-item {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 0.875rem;
-          border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
-          padding-bottom: 8px;
-        }
-
-        .detail-label {
-          color: #9ca3af;
-        }
-
-        .detail-val {
-          color: #f3f4f6;
-          font-weight: 500;
-          text-align: right;
-        }
-
-        /* Risk control box */
-        .risk-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 0.75rem;
-        }
-
-        .risk-card {
-          padding: 10px;
-          border-radius: 8px;
-          text-align: center;
-          border: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .risk-card.target {
-          background: rgba(16, 185, 129, 0.04);
-          border-color: rgba(16, 185, 129, 0.15);
-        }
-
-        .risk-card.stop {
-          background: rgba(239, 68, 68, 0.04);
-          border-color: rgba(239, 68, 68, 0.15);
-        }
-
-        .risk-lbl {
-          font-size: 0.6875rem;
-          color: #6b7280;
-          margin-bottom: 4px;
-        }
-
-        .risk-val {
-          font-size: 0.9375rem;
-          font-weight: 700;
-        }
-
-        .risk-card.target .risk-val { color: #f87171; }
-        .risk-card.stop .risk-val { color: #34d399; }
-
-        /* Chart Legends */
-        .chart-legend-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          display: inline-block;
-        }
-
-        /* Backtest performance view */
-        .backtest-stats-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-          gap: 1.5rem;
-        }
-
-        .stat-box {
-          padding: 1.5rem;
-          position: relative;
-        }
-
-        .stat-box .lbl {
-          font-size: 0.8125rem;
-          color: #9ca3af;
-          margin-bottom: 0.5rem;
-        }
-
-        .stat-box .val {
-          font-size: 2rem;
-          font-weight: 900;
-          color: #ffffff;
-          margin-bottom: 0.5rem;
-        }
-
-        .stat-box .text-glow {
-          color: #00F2FE;
-          text-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
-        }
-
-        .stat-box .error-glow {
-          color: #34d399;
-          text-shadow: 0 0 15px rgba(52, 211, 153, 0.2);
-        }
-
-        .stat-box .badge {
-          display: inline-block;
-          font-size: 0.75rem;
-          font-weight: 600;
-          padding: 2px 8px;
-          border-radius: 4px;
-        }
-
-        .stat-box .badge.up {
-          background: rgba(248, 113, 113, 0.15);
-          color: #f87171;
-        }
-
-        .stat-box .badge.down {
-          background: rgba(0, 242, 254, 0.15);
-          color: #00F2FE;
-        }
-
-        /* Table styles */
-        .backtest-table {
-          width: 100%;
-          border-collapse: collapse;
-        }
-
-        .backtest-table th {
-          text-align: left;
-          padding: 0.75rem 1rem;
-          font-size: 0.75rem;
-          color: #9ca3af;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-          font-weight: 600;
-          text-transform: uppercase;
-        }
-
-        .backtest-table td {
-          padding: 1rem;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-          font-size: 0.875rem;
-          color: #e5e7eb;
-        }
-
-        .backtest-table tr:hover td {
-          background: rgba(255, 255, 255, 0.02);
-        }
-
-        .success-tag {
-          background: rgba(16, 185, 129, 0.15);
-          color: #10b981;
-          font-size: 0.75rem;
-          font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 4px;
+        /* 2026-12-19 統一新版設計語言：扁平卡片、主題變數、紅漲綠跌、44px 觸控 */
+        .pulse-dot { width:8px; height:8px; border-radius:50%; display:inline-block; animation:pulse 1.5s infinite ease-in-out; }
+        @keyframes pulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+        @media (prefers-reduced-motion: reduce){ .pulse-dot{animation:none} }
+
+        .market-switch-container { display:flex; background:var(--glass); border:1px solid var(--panel-border); padding:4px; border-radius:999px; }
+        .market-switch-btn { display:flex; align-items:center; gap:6px; background:transparent; color:var(--text-muted); border:1px solid transparent; padding:8px 18px; min-height:44px; font-size:.9375rem; font-weight:700; cursor:pointer; border-radius:999px; transition:background .2s ease,color .2s ease; }
+        @media (hover:hover){ .market-switch-btn:hover{ color:var(--foreground); } }
+        .market-switch-btn.active { color:#fff; background:var(--accent); }
+
+        .tab-menu { display:flex; gap:8px; border-bottom:1px solid var(--panel-border); padding-bottom:8px; overflow-x:auto; }
+        .tab-btn { display:flex; align-items:center; gap:8px; background:transparent; color:var(--text-muted); border:1px solid transparent; padding:10px 18px; min-height:44px; font-size:1rem; font-weight:600; cursor:pointer; border-radius:8px; white-space:nowrap; transition:background .2s ease,color .2s ease; }
+        @media (hover:hover){ .tab-btn:hover{ color:var(--foreground); background:var(--glass); } }
+        .tab-btn.active { color:var(--accent); background:rgba(59,130,246,.12); border-color:var(--accent); }
+
+        .chip { padding:8px 18px; min-height:44px; background:var(--glass); border:1px solid var(--panel-border); color:var(--text-muted); font-size:.9375rem; font-weight:600; border-radius:999px; cursor:pointer; transition:background .2s ease,color .2s ease,border-color .2s ease; white-space:nowrap; }
+        @media (hover:hover){ .chip:hover{ color:var(--foreground); border-color:var(--accent); } }
+        .chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+        .glass-card { background:var(--panel-bg); border:1px solid var(--panel-border); border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.04); transition:border-color .2s ease; position:relative; overflow:hidden; min-width:0; }
+        .stock-card { padding:1.5rem; cursor:pointer; }
+        @media (hover:hover){ .stock-card:hover{ border-color:var(--accent); } }
+        .stock-card.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+        .card-glare { display:none; }
+
+        .stocks-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr)); gap:1rem; }
+        .grid-layout { display:grid; grid-template-columns:minmax(0,340px) minmax(0,1fr); gap:1rem; }
+        @media (max-width:1023px){ .grid-layout{ grid-template-columns:minmax(0,1fr); } }
+
+        .stock-symbol-tag { font-size:.8125rem; font-weight:700; color:var(--text-muted); background:var(--glass); border:1px solid var(--panel-border); padding:2px 8px; border-radius:4px; letter-spacing:.05em; }
+        .stock-name-title { font-size:1.375rem; font-weight:800; margin-top:.5rem; color:var(--foreground); }
+        .probability-badge { background:rgba(59,130,246,.12); border:1px solid var(--accent); padding:8px 12px; border-radius:12px; text-align:right; }
+        .probability-num { display:block; font-size:1.375rem; font-weight:800; color:var(--accent); line-height:1.1; font-variant-numeric:tabular-nums; }
+        .probability-label { font-size:.8125rem; color:var(--text-muted); font-weight:600; margin-top:2px; display:block; }
+        .stock-theme-box { font-size:.9375rem; color:var(--text-muted); background:var(--glass); border-left:3px solid var(--accent); padding:8px 12px; border-radius:0 6px 6px 0; margin-top:1rem; }
+        .divider { height:1px; background:var(--panel-border); }
+        .card-metrics-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+        .metric-label { font-size:.8125rem; color:var(--text-muted); margin-bottom:2px; }
+        .metric-value { font-size:1rem; color:var(--foreground); font-weight:600; font-variant-numeric:tabular-nums; }
+        .card-footer { margin-top:1.25rem; display:flex; justify-content:space-between; align-items:center; font-size:.875rem; color:var(--text-muted); font-weight:600; transition:color .2s ease; }
+        @media (hover:hover){ .stock-card:hover .card-footer{ color:var(--accent); } }
+
+        .quick-switch-item { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:10px 14px; min-height:44px; background:var(--glass); border:1px solid var(--panel-border); border-radius:8px; color:var(--text-muted); cursor:pointer; transition:background .2s ease,color .2s ease,border-color .2s ease; width:100%; text-align:left; font-size:1rem; }
+        @media (hover:hover){ .quick-switch-item:hover{ color:var(--foreground); border-color:var(--accent); } }
+        .quick-switch-item.active { background:rgba(59,130,246,.12); border-color:var(--accent); color:var(--foreground); font-weight:700; }
+        .switch-symbol { font-size:.8125rem; background:var(--glass); border:1px solid var(--panel-border); padding:1px 6px; border-radius:4px; font-weight:700; }
+        .switch-name { font-weight:600; }
+        .switch-prob { font-size:.9375rem; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+
+        .detail-item { display:flex; justify-content:space-between; align-items:center; gap:1rem; font-size:1rem; border-bottom:1px dashed var(--panel-border); padding-bottom:8px; }
+        .detail-label { color:var(--text-muted); }
+        .detail-val { color:var(--foreground); font-weight:600; text-align:right; }
+
+        .risk-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+        .risk-card { padding:12px; border-radius:8px; text-align:center; border:1px solid var(--panel-border); background:var(--glass); }
+        .risk-lbl { font-size:.8125rem; color:var(--text-muted); margin-bottom:4px; }
+        .risk-val { font-size:1.0625rem; font-weight:700; font-variant-numeric:tabular-nums; }
+        .risk-card.target .risk-val { color:var(--up); }
+        .risk-card.stop .risk-val { color:var(--down); }
+
+        .chart-legend-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+
+        .backtest-stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:1rem; }
+        .stat-box { padding:1.5rem; position:relative; }
+        .stat-box .lbl { font-size:.9375rem; color:var(--text-muted); margin-bottom:.5rem; }
+        .stat-box .val { font-size:2rem; font-weight:800; color:var(--foreground); margin-bottom:.5rem; font-variant-numeric:tabular-nums; }
+        .stat-box .text-glow { color:var(--accent); }
+        .stat-box .error-glow { color:var(--down); }
+        .stat-box .badge { display:inline-block; font-size:.875rem; font-weight:700; padding:2px 10px; border-radius:999px; }
+        .stat-box .badge.up { background:rgba(248,113,113,.15); color:var(--up); }
+        .stat-box .badge.down { background:rgba(52,211,153,.15); color:var(--down); }
+
+        .table-container { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        .backtest-table { width:100%; min-width:560px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+        .backtest-table th { text-align:left; padding:.75rem 1rem; font-size:.875rem; color:var(--text-muted); border-bottom:1px solid var(--panel-border); font-weight:600; white-space:nowrap; }
+        .backtest-table td { padding:.875rem 1rem; border-bottom:1px solid var(--panel-border); font-size:1rem; color:var(--foreground); }
+        @media (hover:hover){ .backtest-table tr:hover td{ background:var(--glass); } }
+        .success-tag { background:rgba(16,185,129,.15); color:#059669; font-size:.875rem; font-weight:700; padding:2px 10px; border-radius:999px; }
+        html[data-theme="dark"] .success-tag { color:#34d399; }
+
+        @media (max-width:767px){
+          .stock-card{ padding:1.25rem; }
+          .stat-box{ padding:1.25rem; }
+          .backtest-table th,.backtest-table td{ padding:.75rem .625rem; }
         }
       `}</style>
     </main>
