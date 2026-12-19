@@ -297,3 +297,31 @@ html,body{overflow-x:clip;max-width:100%}
   .login-btn{padding:.5rem .875rem;min-height:44px}
   body{padding-bottom:0}
 }
+
+/* ===== 2026-12-19 成分股表加欄位＋桌面雙欄（Chiang 選定） ===== */
+/* 紅漲綠跌（台股慣例）；深淺主題各一組，維持 WCAG AA */
+.tw-up{color:#f87171}
+.tw-down{color:#34d399}
+html[data-theme="light"] .tw-up{color:#c81e1e}
+html[data-theme="light"] .tw-down{color:#067647}
+.const-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 2.5rem}
+.const-table{width:100%;border-collapse:collapse;font-size:.9375rem}
+.const-table th{padding:.5rem .375rem;text-align:right;white-space:nowrap;color:var(--text-muted);font-weight:600}
+.const-table th:first-child,.const-table th:nth-child(2){text-align:left}
+.const-table td{padding:.4375rem .375rem;text-align:right;white-space:nowrap;border-top:1px solid var(--panel-border);font-variant-numeric:tabular-nums}
+.const-table td:first-child,.const-table td:nth-child(2){text-align:left}
+.const-name{max-width:9.5rem;overflow:hidden;text-overflow:ellipsis}
+.weight-cell{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.weight-bar{height:4px;border-radius:2px;background:var(--accent);min-width:2px}
+@media (min-width:1024px){
+  .const-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media (max-width:1023px){
+  .const-half-2 thead{display:none}
+}
+@media (max-width:767px){
+  .const-table{font-size:.875rem}
+  .const-table th,.const-table td{padding:.4375rem .25rem}
+  .const-name{max-width:5.25rem}
+  .weight-bar{display:none}
+}

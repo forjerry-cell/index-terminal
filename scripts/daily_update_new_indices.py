@@ -60,7 +60,9 @@ def main():
     emit = None
     if "--emit-json" in sys.argv: emit = sys.argv[sys.argv.index("--emit-json") + 1]
     state = json.load(open(STATE_PATH, encoding="utf-8"))
-    start = min(v["last_date"] for v in state.values())
+    # 往前抓 45 天供成分股報價算近20日報酬（指數延伸仍只處理 > last_date 的日期）
+    start = (datetime.date.fromisoformat(min(v["last_date"] for v in state.values()))
+             - datetime.timedelta(days=45)).isoformat()
     symbols = sorted({s for v in state.values() for s in v["holdings"]})
     prices = fetch_prices(symbols, start)
     missing = [s for s in symbols if s not in prices]
@@ -153,6 +155,30 @@ def main():
         for i in range(0, len(rows), 1000):
             r = requests.post(f"{url}/{table}?on_conflict={conflict}", headers=H, json=rows[i:i+1000], timeout=60)
             if r.status_code >= 300: raise SystemExit(f"{table} 寫入失敗 {r.status_code}: {r.text[:200]}")
+    # 成分股報價（最新價/日漲跌%/近20日報酬%）寫入 constituent_quotes；
+    # 表未建（sql/add_constituent_quotes.sql 未執行）時只警告，不擋指數更新。
+    quote_rows = []
+    for s in symbols:
+        hist = prices.get(s, {})
+        ds = sorted(hist)
+        if not ds: continue
+        last = hist[ds[-1]][0]
+        quote_rows.append({
+            "market": "TW", "symbol": s, "price": round(last, 4), "date": ds[-1],
+            "change_pct": round((last / hist[ds[-2]][0] - 1) * 100, 4) if len(ds) > 1 else None,
+            "ret20_pct": round((last / hist[ds[-21]][0] - 1) * 100, 4) if len(ds) > 20 else None,
+        })
+    try:
+        for i in range(0, len(quote_rows), 1000):
+            r = requests.post(f"{url}/constituent_quotes?on_conflict=market,symbol",
+                              headers=H, json=quote_rows[i:i+1000], timeout=60)
+            if r.status_code >= 300:
+                print(f"WARN constituent_quotes 寫入失敗 {r.status_code}: {r.text[:200]}")
+                break
+        else:
+            print(f"constituent_quotes 更新 {len(quote_rows)} 檔")
+    except Exception as e:
+        print(f"WARN constituent_quotes 寫入異常：{e}")
     json.dump(state, open(STATE_PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if "--no-email" not in sys.argv and os.environ.get("RESEND_API_KEY"):
         body = "每日指數更新完成\n\n" + "\n".join(summary) + "\n\n事件：\n" + ("\n".join(events) or "無")

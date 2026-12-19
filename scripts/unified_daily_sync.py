@@ -60,6 +60,28 @@ def upload_to_supabase(table, data_list, on_conflict=None):
             print(f"  [ERROR] Upload {table}: {e}")
 
 
+def write_constituent_quotes(close_df, ticker_to_symbol, market):
+    """成分股報價（最新價/日漲跌%/近20日報酬%）upsert constituent_quotes。
+    表未建（sql/add_constituent_quotes.sql 未執行）時 upload 只印 WARN，不擋主流程。"""
+    rows = []
+    for ticker, symbol in ticker_to_symbol.items():
+        if ticker not in close_df.columns:
+            continue
+        s = close_df[ticker].dropna()
+        if len(s) == 0:
+            continue
+        last = float(s.iloc[-1])
+        rows.append({
+            "market": market, "symbol": symbol, "price": round(last, 4),
+            "date": s.index[-1].strftime("%Y-%m-%d"),
+            "change_pct": round((last / float(s.iloc[-2]) - 1) * 100, 4) if len(s) > 1 else None,
+            "ret20_pct": round((last / float(s.iloc[-21]) - 1) * 100, 4) if len(s) > 20 else None,
+        })
+    if rows:
+        upload_to_supabase("constituent_quotes", rows, on_conflict="market,symbol")
+        print(f"  constituent_quotes ({market}) 更新 {len(rows)} 檔")
+
+
 def fetch_supabase(table, params):
     headers = {"apikey": KEY, "Authorization": f"Bearer {KEY}"}
     url = f"{URL}/rest/v1/{table}?{params}"
@@ -328,13 +350,15 @@ def update_nasdaq_high_beta(today_dt):
     weights = {c["symbol"].strip(): c["weight"] / 100.0 for c in constituents}
     bm_ticker = "QQQ"
     all_tickers = list(set(tickers + [bm_ticker]))
-    start_fetch = (last_dt - timedelta(days=5)).strftime("%Y-%m-%d")
+    # 往前抓 45 天供成分股報價算近20日報酬（指數延伸仍只處理 > last_date）
+    start_fetch = (last_dt - timedelta(days=45)).strftime("%Y-%m-%d")
     end_fetch = (today_dt + timedelta(days=2)).strftime("%Y-%m-%d")
     print(f"  下載行情 ({start_fetch} ~ {end_fetch})...")
     df = yf.download(all_tickers, start=start_fetch, end=end_fetch, auto_adjust=False, progress=False)
     if df.empty or "Close" not in df:
         print("  未下載到數據")
         return
+    write_constituent_quotes(df["Close"], {t: t for t in tickers}, "US")
     price_close = df["Close"].ffill()
     new_dates = price_close.index[price_close.index > last_dt]
     if len(new_dates) == 0:
@@ -423,13 +447,21 @@ def update_taiwan_momentum(today_dt):
         weights[full] = c["weight"] / 100.0
     bm_ticker = "^TWII"
     all_tickers = list(set(tickers + [bm_ticker]))
-    start_fetch = (last_dt - timedelta(days=5)).strftime("%Y-%m-%d")
+    # 往前抓 45 天供成分股報價算近20日報酬（指數延伸仍只處理 > last_date）
+    start_fetch = (last_dt - timedelta(days=45)).strftime("%Y-%m-%d")
     end_fetch = (today_dt + timedelta(days=2)).strftime("%Y-%m-%d")
     print(f"  Fetching quotes ({start_fetch} ~ {end_fetch})...")
     df = yf.download(all_tickers, start=start_fetch, end=end_fetch, auto_adjust=False, progress=False)
     if df.empty or "Adj Close" not in df:
         print("  No data downloaded")
         return
+    # 報價用實際收盤價（非 Adj Close）；symbol 去掉 .TW/.TWO 後綴與成分股表一致
+    if "Close" in df:
+        write_constituent_quotes(
+            df["Close"],
+            {t: t.replace(".TWO", "").replace(".TW", "") for t in tickers},
+            "TW",
+        )
     price_close = df["Adj Close"].ffill()
     new_dates = price_close.index[price_close.index > last_dt]
     if len(new_dates) == 0:

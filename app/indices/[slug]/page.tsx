@@ -19,6 +19,8 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   const [perf, setPerf] = useState<any[]>([]);
   const [consts, setConsts] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
+  const [quotes, setQuotes] = useState<Record<string, any>>({});
+  const market = entry?.slug === 'nasdaq-high-beta' ? 'US' : 'TW';
 
   useEffect(() => {
     if (!entry) { setLoading(false); return; }
@@ -50,11 +52,32 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
       setPerf(p);
       const all = await fetchAll('index_constituents', [['date', false], ['weight', false]]);
       setHistory(all);
+      let latestConsts: any[] = [];
       if (all.length) {
         const latest = all[0].date;
-        setConsts(all.filter((x: any) => x.date === latest));
+        latestConsts = all.filter((x: any) => x.date === latest);
+        setConsts(latestConsts);
       }
       setLoading(false);
+      // 成分股報價：主來源每日排程寫入的 constituent_quotes（與指數日期一致）；
+      // 表未建/無資料時改走 /api/quotes 備援（Yahoo spark，CDN 快取 1 小時）。
+      if (latestConsts.length) {
+        const symbols = latestConsts.map((c: any) => String(c.symbol).trim());
+        try {
+          const { data, error } = await supabase.from('constituent_quotes')
+            .select('symbol,price,change_pct,ret20_pct,date')
+            .eq('market', market).in('symbol', symbols);
+          if (!error && data && data.length) {
+            const map: Record<string, any> = {};
+            data.forEach((q: any) => { map[q.symbol] = q; });
+            setQuotes(map);
+          } else {
+            const res = await fetch(`/api/quotes?market=${market}&symbols=${encodeURIComponent(symbols.join(','))}`);
+            const json = await res.json();
+            if (json?.quotes) setQuotes(json.quotes);
+          }
+        } catch (e) { console.error('quotes load failed', e); }
+      }
     })();
   }, [entry]);
 
@@ -69,6 +92,39 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   let peak = -Infinity, mdd = 0;
   perf.forEach((r) => { if (r.value > peak) peak = r.value; const dd = (peak - r.value) / peak; if (dd > mdd) mdd = dd; });
   const cashWeight = Math.max(0, 100 - consts.reduce((a, c) => a + (Number(c.weight) || 0), 0));
+  const maxWeight = Math.max(...consts.map((c) => Number(c.weight) || 0), 0.01);
+  const quoteDate = Object.values(quotes).map((q: any) => q.date).filter(Boolean).sort().pop();
+  const fmtPrice = (v: any) => v == null ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: market === 'US' ? 2 : 0, maximumFractionDigits: 2 });
+  const fmtPct = (v: any) => v == null ? <span>—</span>
+    : <span className={Number(v) > 0 ? 'tw-up' : Number(v) < 0 ? 'tw-down' : undefined}>{Number(v) > 0 ? '+' : ''}{Number(v).toFixed(2)}%</span>;
+  const constHalf = (rows: any[], cls: string) => (
+    <div className={cls} style={{ overflowX: 'auto', minWidth: 0 }}>
+      <table className="const-table">
+        <thead><tr>
+          <th>代號</th><th>名稱</th><th>權重</th>
+          <th>最新價{market === 'US' ? '（USD）' : '（元）'}</th><th>日漲跌</th><th>近20日</th>
+        </tr></thead>
+        <tbody>
+          {rows.map((c: any) => {
+            const q = quotes[String(c.symbol).trim()];
+            return (
+              <tr key={c.symbol}>
+                <td>{c.symbol}</td>
+                <td className="const-name" title={c.name}>{c.name}</td>
+                <td><span className="weight-cell">
+                  <span>{Number(c.weight).toFixed(2)}%</span>
+                  <span className="weight-bar" style={{ width: `${Math.max(4, (Number(c.weight) / maxWeight) * 56)}px` }} />
+                </span></td>
+                <td>{fmtPrice(q?.price)}</td>
+                <td>{fmtPct(q?.change_pct)}</td>
+                <td>{fmtPct(q?.ret20_pct)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
   const chartData = perf.map((r) => ({ date: r.date, PR: r.value, TR: r.value_tr ?? undefined }));
 
   const stat = (label: string, val: string) => (
@@ -124,9 +180,15 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
               <Download size={16} /> 下載指數值 CSV
             </button>
             <button className="btn btn-secondary" disabled={!consts.length} style={{ color: 'var(--foreground)' }}
-              onClick={() => downloadCsv(consts, [
+              onClick={() => downloadCsv(consts.map((c: any) => {
+                const q = quotes[String(c.symbol).trim()] || {};
+                return { ...c, price: q.price ?? '', change_pct: q.change_pct ?? '', ret20_pct: q.ret20_pct ?? '', quote_date: q.date ?? '' };
+              }), [
                 { key: 'date', header: '日期' }, { key: 'symbol', header: '代號' },
                 { key: 'name', header: '名稱' }, { key: 'weight', header: '權重(%)' },
+                { key: 'price', header: market === 'US' ? '最新價(USD)' : '最新價(元)' },
+                { key: 'change_pct', header: '日漲跌(%)' }, { key: 'ret20_pct', header: '近20日報酬(%)' },
+                { key: 'quote_date', header: '價格日期' },
               ], `${entry.indexId}_constituents.csv`)}>
               <Download size={16} /> 下載成分股 CSV
             </button>
@@ -145,26 +207,13 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
           <p style={{ margin: '2px 0 1rem', fontSize: '0.875rem' }}>
             依最新審核權重排序 · 滿倉 {(100 - cashWeight).toFixed(1)}%{cashWeight > 0.05 ? ` · 現金 ${cashWeight.toFixed(1)}%` : ''}
             {consts.length ? ` · 成分股日期 ${consts[0].date}` : ''}
+            {quoteDate ? ` · 價格日期 ${quoteDate}（紅漲綠跌）` : ''}
             {history.length ? ` · 歷次成分股 ${history[history.length - 1].date} ～ ${history[0].date}（共 ${history.length} 列）` : ''}
           </p>
           {consts.length ? (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '1rem' }}>
-                <thead><tr>
-                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>代號</th>
-                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>名稱</th>
-                  <th style={{ textAlign: 'right', padding: '0.5rem' }}>權重</th>
-                </tr></thead>
-                <tbody>
-                  {consts.map((c: any) => (
-                    <tr key={c.symbol} style={{ borderTop: '1px solid var(--panel-border)' }}>
-                      <td style={{ padding: '0.5rem' }}>{c.symbol}</td>
-                      <td style={{ padding: '0.5rem' }}>{c.name}</td>
-                      <td className="num" style={{ padding: '0.5rem', textAlign: 'right' }}>{Number(c.weight).toFixed(2)}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="const-grid">
+              {constHalf(consts.slice(0, Math.ceil(consts.length / 2)), 'const-half-1')}
+              {constHalf(consts.slice(Math.ceil(consts.length / 2)), 'const-half-2')}
             </div>
           ) : <p>資料上架準備中。</p>}
         </section>
