@@ -4,7 +4,7 @@
 // 資料接 Supabase index_performance / index_constituents（index_id 見 lib/index-catalog）；
 // 資料未上架時顯示「資料上架準備中」，不顯示假數字。
 import { useState, useEffect, use } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabasePublic as supabase } from '@/lib/supabase-public';
 import Navbar from '@/components/Navbar';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
 import { downloadCsv } from '@/lib/download-csv';
