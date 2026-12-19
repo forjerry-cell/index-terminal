@@ -86,7 +86,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
         <p style={{ marginTop: 0 }}>{entry.desc}</p>
         <p style={{ fontSize: '0.875rem' }}>
           {hasData ? `資料區間 ${first.date} ～ ${latest.date} · 更新至 ${latest.date}` : '資料上架準備中'}
-          {entry.hasTR ? ' · PR／TR 雙口徑' : ' · 僅 PR 口徑'}
+          {entry.hasTR ? ' · PR／TR 雙口徑' : entry.slug === 'taiwan-momentum' ? ' · 含息口徑（Adj Close），無 PR／TR 分拆' : ' · 僅 PR 口徑'}
           {entry.constituentNote ? ` · ${entry.constituentNote}` : ''}
         </p>
 
@@ -99,7 +99,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
         </div>
 
         <section className="card" style={{ minHeight: 380 }}>
-          <h3>走勢圖{entry.hasTR ? '（PR／TR 雙線）' : entry.slug === 'taiwan-momentum' ? '（多線對比，僅 PR）' : '（僅 PR）'}</h3>
+          <h3>走勢圖{entry.hasTR ? '（PR／TR 雙線）' : entry.slug === 'taiwan-momentum' ? '（多線對比，含息口徑）' : '（僅 PR）'}</h3>
           {hasData && entry.slug === 'taiwan-momentum' ? (
             <MomentumPerformanceChart data={perf} />
           ) : hasData ? (

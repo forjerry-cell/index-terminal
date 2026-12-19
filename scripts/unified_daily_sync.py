@@ -408,9 +408,10 @@ def update_taiwan_momentum(today_dt):
     if not constituents:
         print("  No constituents, skip")
         return
-    history = fetch_supabase("rebalance_history",
-        f"index_id=eq.taiwan_momentum_30&select=term&order=term.desc&limit=1")
-    last_rebalance_term = history[0]["term"] if history else "2026-06"
+    # 2026-12-19 修復：Supabase 無 rebalance_history 表，舊寫法預設 2026-06
+    # 導致 12/16 起每次排程重跑換股、成份漂移。換股改由 JSON 引擎
+    # (update_taiwan_momentum_daily，內含 last_rebalance_term 守衛) 唯一負責，
+    # 本函式只把 JSON 結果同步回 Supabase，不再自行換股。
     sys.path.append(os.path.dirname(__file__))
     from rebalance_momentum import get_ticker_symbol
     tickers = []
@@ -458,57 +459,76 @@ def update_taiwan_momentum(today_dt):
             print(f"    {d.strftime('%Y-%m-%d')}: {port_ret*100:+.2f}% -> {cur_val:.2f}")
         upload_to_supabase("index_performance", perf_data)
 
-    # 同步更新靜態 JSON（含原版 FTHB 50 檔與台灣 50），避免 Supabase 與 JSON 脫鉤
+    # 同步更新靜態 JSON（含原版 FTHB 50 檔與台灣 50），JSON 為唯一真相
     try:
         from update_taiwan_momentum_daily import update_daily as sync_momentum_json
         sync_momentum_json()
     except Exception as e:
         print(f"  [WARN] Sync taiwan_momentum_30.json error: {e}")
-    is_due, term, cutoff = check_momentum_rebalance_due(today_dt, last_rebalance_term)
-    if is_due:
-        print(f"  * Rebalance due ({term}), cutoff {cutoff}")
-        try:
-            sys.path.append(os.path.dirname(__file__))
-            from rebalance_momentum import perform_rebalance, get_ticker_symbol
-            existing_codes = set(str(c["symbol"]).strip() for c in constituents)
-            new_constituents = perform_rebalance(cutoff, existing_codes=existing_codes)
-            if new_constituents:
-                const_data = []
-                for c in new_constituents:
-                    const_data.append({
-                        "index_id": "taiwan_momentum_30",
-                        "symbol": str(c["symbol"]).strip(),
-                        "name": c.get("name", str(c["symbol"]).strip()),
-                        "weight": round(c["weight"], 4),
-                        "date": today_dt.strftime("%Y-%m-%d"),
-                    })
-                upload_to_supabase("index_constituents", const_data)
-                old_set = existing_codes
-                new_set = set(str(c["symbol"]).strip() for c in new_constituents)
-                headers = {
-                    "apikey": KEY,
-                    "Authorization": f"Bearer {KEY}",
-                    "Content-Type": "application/json",
-                    "Prefer": "resolution=merge-duplicates",
-                }
-                history_data = [{
-                    "index_id": "taiwan_momentum_30",
-                    "term": term,
-                    "effective_date": today_dt.strftime("%Y-%m-%d"),
-                    "retained_count": len(old_set & new_set),
-                    "added_stocks": sorted(list(new_set - old_set)),
-                    "removed_stocks": sorted(list(old_set - new_set)),
-                }]
-                try:
-                    requests.post(f"{URL}/rest/v1/rebalance_history",
-                                  headers=headers, json=history_data)
-                except Exception:
-                    pass
-                print(f"  * Updated constituents ({len(const_data)} stocks)")
-        except ImportError:
-            print("  [WARN] rebalance_momentum module not found, skip")
-        except Exception as e:
-            print(f"  [WARN] Rebalance error: {e}")
+    reconcile_momentum_from_json()
+
+
+def delete_supabase(table, params):
+    headers = {"apikey": KEY, "Authorization": f"Bearer {KEY}"}
+    try:
+        res = requests.delete(f"{URL}/rest/v1/{table}?{params}", headers=headers)
+        if res.status_code not in [200, 204]:
+            print(f"  [WARN] Delete {table} {params}: {res.status_code} {res.text[:200]}")
+            return False
+        return True
+    except Exception as e:
+        print(f"  [ERROR] Delete {table}: {e}")
+        return False
+
+
+def reconcile_momentum_from_json():
+    """以 JSON 為唯一真相同步 Supabase 成份與近30日績效（冪等、自我修復）。
+
+    成份：刪除生效日（含）之後不在 JSON 名單的列與生效日之後的所有快照，
+    再 upsert JSON 成份（日期=換股生效日）。績效：upsert JSON 近 30 列，
+    修正任何與 JSON 分歧的日期。同一期重跑結果相同，不會再漂移或聯集。
+    """
+    json_path = os.path.join(os.path.dirname(__file__), "..", "public", "taiwan_momentum_30.json")
+    try:
+        with open(json_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as e:
+        print(f"  [WARN] Read momentum JSON error: {e}")
+        return
+    constituents = data.get("constituents", [])
+    history = data.get("rebalance_history", [])
+    term = data.get("last_rebalance_term", "")
+    effective = history[-1].get("effective_date") if history else None
+    if not effective and len(term) == 7:
+        effective = f"{term}-16"
+    if not constituents or not effective:
+        print("  [WARN] Momentum JSON missing constituents/effective date, skip reconcile")
+        return
+    symbols = [str(c["symbol"]).strip() for c in constituents]
+    in_list = ",".join(symbols)
+    # 生效日當天不在名單的列（舊聯集殘留）＋生效日之後的錯誤快照
+    delete_supabase("index_constituents",
+        f"index_id=eq.taiwan_momentum_30&date=eq.{effective}&symbol=not.in.({in_list})")
+    delete_supabase("index_constituents",
+        f"index_id=eq.taiwan_momentum_30&date=gt.{effective}")
+    const_data = [{
+        "index_id": "taiwan_momentum_30",
+        "symbol": str(c["symbol"]).strip(),
+        "name": c.get("name", str(c["symbol"]).strip()),
+        "weight": round(c["weight"], 4),
+        "date": effective,
+    } for c in constituents]
+    upload_to_supabase("index_constituents", const_data)
+    perf_rows = [{
+        "index_id": "taiwan_momentum_30",
+        "date": r["date"],
+        "value": round(r["value"], 4),
+        "change_percent": round(r.get("change_percent", 0), 4),
+        "benchmark_value": round(r.get("benchmark_value", 0), 4),
+    } for r in data.get("performance", [])[-30:]]
+    upload_to_supabase("index_performance", perf_rows)
+    print(f"  * Reconciled momentum from JSON: term={term} effective={effective} "
+          f"constituents={len(const_data)} perf_rows={len(perf_rows)}")
 
 
 def run_all():
