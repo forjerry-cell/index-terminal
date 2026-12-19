@@ -281,3 +281,19 @@ html[data-input-mode="touch"] .theme-btn,html[data-input-mode="touch"] .nav-item
 /* sidebar 系列色點（與首頁同色，工具灰） */
 .nav-group-dot{width:10px;height:10px;background:var(--series-color,#9ca3af)}
 .nav-group-dot-tool{background:#9ca3af}
+
+/* ===== 2026-12-19 iPhone 實機修正：頂欄溢出、移除底部導覽 ===== */
+html,body{overflow-x:clip;max-width:100%}
+.topbar{box-sizing:border-box;width:100%}
+.logo{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.topbar-right{flex:none}
+.login-btn{white-space:nowrap}
+@media (max-width:767px){
+  .topbar{gap:.5rem;padding:0 .75rem}
+  .logo{font-size:.95rem}
+  .logo span:first-child{font-size:1rem!important}
+  .logo-terminal{display:none}
+  .theme-btn{padding:8px;min-width:44px;justify-content:center}
+  .login-btn{padding:.5rem .875rem;min-height:44px}
+  body{padding-bottom:0}
+}

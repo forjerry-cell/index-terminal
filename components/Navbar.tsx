@@ -1,7 +1,7 @@
 'use client';
 
 // 2026-12-19 改版導覽：桌面左側 sidebar 系列分組、平板頂部橫向捲動、
-// 手機漢堡抽屜＋底部導覽；右上角登入者名稱，未登入顯示登入按鈕。
+// 手機漢堡抽屜；右上角登入者名稱，未登入顯示登入按鈕。
 // 策略交易前端不顯示（後端保留）；飆股預測與系統管理排最後。
 import { useState, useEffect, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -135,7 +135,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
           <button className="sidebar-toggle" aria-label={collapsed ? '展開側邊選單' : '收合側邊選單'} title={collapsed ? '展開選單' : '收合選單'} onClick={toggleCollapsed}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}</button>
           <div className="logo" onClick={() => router.push('/')} role="button" tabIndex={0}>
             <span style={{ color: 'var(--accent)', fontWeight: 800, fontSize: '1.25rem' }}>INNOVATION</span>
-            <span style={{ fontWeight: 400, marginLeft: '4px' }}>TERMINAL</span>
+            <span className="logo-terminal" style={{ fontWeight: 400, marginLeft: '4px' }}>TERMINAL</span>
           </div>
           <div className="topbar-right">
             <ThemeToggle />
@@ -195,14 +195,6 @@ function NavbarContent({ forceActive }: NavbarProps) {
         </div>
       )}
 
-      {/* 手機：底部導覽 */}
-      <nav className="bottom-nav" aria-label="底部導覽">
-        <Link href="/?index=taiwan">領航強勢</Link>
-        <Link href="/taiwan-momentum">強勢動能</Link>
-        <Link href="/compare">比較</Link>
-        <Link href="/constituent-search">查詢</Link>
-        <button onClick={() => setDrawer(true)}>選單</button>
-      </nav>
     </>
   );
 }

@@ -32,10 +32,18 @@ export default function IndexOverview() {
   useEffect(() => {
     (async () => {
       const results = await Promise.all(INDEX_CATALOG.map(async (entry) => {
-        const { data, error } = await supabase.from('index_performance')
-          .select('date,value').eq('index_id', entry.indexId)
-          .neq('date', '1900-01-01').order('date', { ascending: true }).limit(3000);
-        if (error) { console.error('IndexOverview', entry.indexId, error.message); return { entry }; }
+        // PostgREST 單次上限 1000 列，分頁抓完整序列（避免只拿到最舊 1000 列）
+        const data: any[] = [];
+        for (let from = 0; ; from += 1000) {
+          const { data: page, error } = await supabase.from('index_performance')
+            .select('date,value').eq('index_id', entry.indexId)
+            .neq('date', '1900-01-01').order('date', { ascending: true })
+            .range(from, from + 999);
+          if (error) { console.error('IndexOverview', entry.indexId, error.message); return { entry }; }
+          if (!page || page.length === 0) break;
+          data.push(...page);
+          if (page.length < 1000) break;
+        }
         if (!data || data.length === 0) return { entry };
         const values = data.map((r: any) => Number(r.value)).filter((v: number) => v > 0);
         if (!values.length) return { entry };
