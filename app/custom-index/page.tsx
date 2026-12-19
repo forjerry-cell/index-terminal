@@ -439,8 +439,8 @@ export default function CustomIndexPage() {
               <br />建議：{ok.current.suggestion}
             </p>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums' }}>
-                <thead><tr>{['排名', '指數', '最新分數', '63 日報酬', '126 日報酬', '63 日波動（年化）', '目前權重', '建議權重'].map((h) => (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums', fontSize: '0.92rem' }}>
+                <thead><tr>{['排名', '指數', '最新分數', '63 日報酬', '126 日報酬', '63 日波動', '目前權重', '建議權重'].map((h) => (
                   <th key={h} style={th}>{h}</th>))}</tr></thead>
                 <tbody>{ok.current.ranking.map((id, i) => (
                   <tr key={id} style={i === 0 ? { fontWeight: 700 } : undefined}>
