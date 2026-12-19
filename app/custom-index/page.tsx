@@ -440,7 +440,7 @@ export default function CustomIndexPage() {
             </p>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums' }}>
-                <thead><tr>{['排名', '指數', '最新分數', '63 日報酬', '63 日波動（年化）', '目前權重', '建議權重'].map((h) => (
+                <thead><tr>{['排名', '指數', '最新分數', '63 日報酬', '126 日報酬', '63 日波動（年化）', '目前權重', '建議權重'].map((h) => (
                   <th key={h} style={th}>{h}</th>))}</tr></thead>
                 <tbody>{ok.current.ranking.map((id, i) => (
                   <tr key={id} style={i === 0 ? { fontWeight: 700 } : undefined}>
@@ -448,6 +448,7 @@ export default function CustomIndexPage() {
                     <td style={td}>{nameOf(id)}</td>
                     <td style={td}>{ok.current.scores[id]?.toFixed(3)}</td>
                     <td style={td}>{signed(ok.current.ret63[id])}</td>
+                    <td style={td}>{signed(ok.current.ret126[id])}</td>
                     <td style={td}>{pct(ok.current.vol63[id], 1)}</td>
                     <td style={td}>{pct(ok.current.currentWeights[id], 1)}</td>
                     <td style={td}>{pct(ok.current.suggestedWeights[id], 1)}</td>

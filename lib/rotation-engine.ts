@@ -42,6 +42,7 @@ export interface ReviewLog {
   effectiveDate: string; // 生效日（次一交易日）
   scores: Record<string, number>;
   ret63: Record<string, number>;
+  ret126: Record<string, number>;
   vol63: Record<string, number>;
   weights: Record<string, number>; // 調整後目標權重（未調整時為原權重）
   adjusted: boolean;
@@ -54,6 +55,7 @@ export interface CurrentSignal {
   asOfDate: string; // 最新共同資料日（分數計算日）
   scores: Record<string, number>;
   ret63: Record<string, number>;
+  ret126: Record<string, number>;
   vol63: Record<string, number>;
   ranking: string[]; // 依分數由高至低的候選 id
   currentWeights: Record<string, number>; // 目前持有權重（最近檢核決定）
@@ -278,6 +280,7 @@ export function runRotation(
       effectiveDate: dates[i + 1],
       scores: Object.fromEntries(candidates.map((c, ci) => [c.id, stats[ci].score])),
       ret63: Object.fromEntries(candidates.map((c, ci) => [c.id, stats[ci].r63])),
+      ret126: Object.fromEntries(candidates.map((c, ci) => [c.id, stats[ci].r126])),
       vol63: Object.fromEntries(candidates.map((c, ci) => [c.id, stats[ci].vol])),
       weights: Object.fromEntries(candidates.map((c, ci) => [c.id, effWeights[ci]])),
       adjusted,
@@ -370,6 +373,7 @@ export function runRotation(
     asOfDate: dates[n - 1],
     scores: Object.fromEntries(candidates.map((c, ci) => [c.id, curStats[ci].score])),
     ret63: Object.fromEntries(candidates.map((c, ci) => [c.id, curStats[ci].r63])),
+    ret126: Object.fromEntries(candidates.map((c, ci) => [c.id, curStats[ci].r126])),
     vol63: Object.fromEntries(candidates.map((c, ci) => [c.id, curStats[ci].vol])),
     ranking: curOrder.map((ci) => candidates[ci].id),
     currentWeights: Object.fromEntries(candidates.map((c, ci) => [c.id, weights[ci]])),
