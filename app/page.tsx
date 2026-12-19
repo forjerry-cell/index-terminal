@@ -18,7 +18,7 @@ function DashboardContent() {
                      : indexParam || 'taiwan_high_beta';
   
   const isNasdaq = currentIndex.includes('nasdaq');
-  const indexName = isNasdaq ? '那指領航強勢指數' : '台股領航強勢指數';
+  const indexName = isNasdaq ? '那指領航強勢指數' : '台灣領航強勢指數';
   const benchmarkName = isNasdaq ? '那斯達克 100 指數' : '台灣加權指數';
   const benchmarkShortName = isNasdaq ? '那指 100' : '加權指數';
 
@@ -139,7 +139,7 @@ function DashboardContent() {
       <Navbar forceActive={isNasdaq ? 'nasdaq' : 'taiwan'} />
       
       <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '5rem' }}>
-        {/* 標頭介紹 (比照台股強勢動能指數) */}
+        {/* 標頭介紹 (比照台灣強勢動能指數) */}
         <header className="flex justify-between items-center" style={{ marginBottom: '2.5rem', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.5rem' }}>
@@ -278,7 +278,7 @@ function DashboardContent() {
               {performanceData.length > 0 && (
               <div className="text-center mt-4" style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.875rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
                 <div style={{ marginBottom: '0.5rem', color: isNasdaq ? '#1e90ff' : '#ff7f50' }}>
-                  📅 {isNasdaq ? '那指領航強勢指數' : '台股領航強勢指數'}上線日期：{isNasdaq ? '2026-05-19' : '2026-05-18'}
+                  📅 {isNasdaq ? '那指領航強勢指數' : '台灣領航強勢指數'}上線日期：{isNasdaq ? '2026-05-19' : '2026-05-18'}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span>📡 數據已同步更新至：{performanceData[performanceData.length - 1].date}</span>
@@ -409,7 +409,7 @@ function DashboardContent() {
           </section>
         </div>
 
-        {/* AlphaFalcon AI 量化選股預覽區塊 */}
+        {/* 飆股預測量化選股預覽區塊 */}
         <section style={{ marginTop: '3rem' }}>
           <div style={{
             background: 'linear-gradient(135deg, rgba(0, 242, 254, 0.04) 0%, rgba(168, 85, 247, 0.04) 50%, rgba(17, 19, 23, 0.9) 100%)',

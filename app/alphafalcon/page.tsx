@@ -646,7 +646,7 @@ export default function AlphaFalconPage() {
               <span>ALPHAFALCON QUANT RADAR TERMINAL · DUAL-MARKET</span>
             </div>
             <h1 style={{ fontSize: '2.5rem', fontWeight: 800, textShadow: '0 0 20px rgba(0, 242, 254, 0.15)' }}>
-              AlphaFalcon 量化預測終端
+              飆股預測終端
             </h1>
             <p style={{ color: '#9ca3af', marginTop: '0.5rem' }}>
               融合多維量化因子與 AI 預估模型，捕捉台股及美股大盤中未來 6 個月最具爆發力的飆股標的。
@@ -1523,7 +1523,7 @@ export default function AlphaFalconPage() {
               {/* 權益曲線 */}
               <div className="glass-card" style={{ padding: '1.75rem' }}>
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>AlphaFalcon 策略長期權益增長曲線</h3>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>飆股預測策略長期權益增長曲線</h3>
                   <p style={{ fontSize: '0.8125rem', color: '#9ca3af', marginTop: '0.25rem' }}>
                     時間區間：2021-01 至 2026-05。初始資金以 1.0 縮放，對比基準指數表現。
                   </p>

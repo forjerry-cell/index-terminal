@@ -128,7 +128,7 @@ export default function MomentumPerformanceChart({ data }: MomentumChartProps) {
             <Line
               type="monotone"
               dataKey={timeRange === 'MAX' ? 'value' : 'norm_value'}
-              name="台股強勢動能指數 (Top 30 精選)"
+              name="台灣強勢動能指數 (Top 30 精選)"
               stroke="#e11d48"
               strokeWidth={3}
               dot={false}

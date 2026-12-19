@@ -84,7 +84,7 @@ export default function TaiwanMomentumPage() {
                 constituents: constituents.length > 0 ? constituents : (jsonData?.constituents || []),
                 rebalance_history: history,
                 index_info: jsonData?.index_info || {
-                  name: '台股強勢動能指數',
+                  name: '台灣強勢動能指數',
                   description: '以台灣高波動指數 (FTHB003V02) 概念之歷史入選池為母體，經流動性排序、126 日 Beta 緩衝保留（前 100 名）篩出 50 檔核心池，再依 126 日動能精選前 30 檔；採 80% Beta + 20% 成交額混合加權，並執行單一 30%、前五大 65%、半導體 60% 風控上限。'
                 },
               });
@@ -305,7 +305,7 @@ export default function TaiwanMomentumPage() {
               </div>
               <MomentumPerformanceChart data={performance} />
               <div className="text-center mt-4" style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.875rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
-                <div style={{ marginBottom: '0.5rem', color: '#32cd32' }}>📅 台股強勢動能指數上線日期：2026-09-05</div>
+                <div style={{ marginBottom: '0.5rem', color: '#32cd32' }}>📅 台灣強勢動能指數上線日期：2026-09-05</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span>📡 歷史回測驗證區間已同步至最新數據：{stats.latestDate}</span>
                   <button
@@ -359,9 +359,9 @@ export default function TaiwanMomentumPage() {
           <section className="card">
             <div className="flex justify-between items-center" style={{ marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div>
-                <h3 style={{ margin: 0 }}>即時成分股明細 (Top 30 精選)</h3>
+                <h3 style={{ margin: 0 }}>成分股明細與權重</h3>
                 <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  依動能強化權重排序 · 滿倉 100.0%
+                  依最新審核權重排序 · 滿倉 100.0%
                 </p>
               </div>
               <div className="flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
