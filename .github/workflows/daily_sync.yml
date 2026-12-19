@@ -47,6 +47,26 @@ jobs:
             git push origin HEAD:${GITHUB_REF##refs/heads/}
           fi
 
+      - name: Update new indices (7 + Taiwan High Beta rebuilt)
+        if: github.event.schedule == '30 8 * * *' || github.event_name == 'workflow_dispatch'
+        env:
+          SUPABASE_URL: "https://nnoazshcucwjlccjqtkl.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          python scripts/daily_update_new_indices.py
+
+      - name: Commit daily state
+        if: github.event.schedule == '30 8 * * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          if ! git diff --quiet scripts/daily_state.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add scripts/daily_state.json
+            git commit -m "chore: daily index state $(date +%Y-%m-%d)"
+            git push origin HEAD:${GITHUB_REF##refs/heads/}
+          fi
+
       - name: Send Daily Report Email
         if: always()
         env:
