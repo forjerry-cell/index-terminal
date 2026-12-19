@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import Navbar from '@/components/Navbar';
 import PerformanceChart from '@/components/PerformanceChart';
+import IndexOverview from '@/components/IndexOverview';
 import { useSearchParams } from 'next/navigation';
 import { TrendingUp, ArrowUpRight, ArrowDownRight, Loader2, ShieldCheck, Flame, Layers, Download } from 'lucide-react';
 import { downloadCsv } from '@/lib/download-csv';
@@ -32,6 +33,7 @@ function DashboardContent() {
   const [stats, setStats] = useState<any>(null);
 
   useEffect(() => {
+    if (!indexParam) return; // 首頁總覽不載入單一指數資料
     async function loadDashboardData() {
       setLoading(true);
       // 1. 抓取圖表趨勢數據 (根據當前 INDEX)
@@ -132,6 +134,7 @@ function DashboardContent() {
     loadDashboardData();
   }, [currentIndex, isNasdaq]);
 
+  if (!indexParam) return (<main><Navbar /><IndexOverview /></main>);
   if (loading) return <div className="auth-container"><Loader2 className="animate-spin" /></div>;
 
   return (

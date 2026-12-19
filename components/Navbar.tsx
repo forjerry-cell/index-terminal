@@ -6,7 +6,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { INDEX_CATALOG, NAV_GROUPS } from '@/lib/index-catalog';
-import { LogOut, Settings, LayoutDashboard, ChevronDown, Menu, X, Sun, Moon, Monitor } from 'lucide-react';
+import { LogOut, Settings, LayoutDashboard, ChevronDown, ChevronRight, Menu, X, Sun, Moon, Monitor, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -48,6 +48,15 @@ function NavbarContent({ forceActive }: NavbarProps) {
   const [user, setUser] = useState<any>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setCollapsed(localStorage.getItem('sidebar-collapsed') === '1');
+    try { setClosedGroups(JSON.parse(localStorage.getItem('nav-closed-groups') || '{}')); } catch {}
+  }, []);
+  useEffect(() => { document.documentElement.dataset.sidebar = collapsed ? 'collapsed' : 'expanded'; }, [collapsed]);
+  const toggleCollapsed = () => { const v = !collapsed; setCollapsed(v); localStorage.setItem('sidebar-collapsed', v ? '1' : '0'); };
+  const toggleGroup = (g: string) => { const v = { ...closedGroups, [g]: !closedGroups[g] }; setClosedGroups(v); localStorage.setItem('nav-closed-groups', JSON.stringify(v)); };
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -90,23 +99,30 @@ function NavbarContent({ forceActive }: NavbarProps) {
     <>
       {NAV_GROUPS.map((g) => (
         <div key={g} className="nav-group">
-          <div className="nav-group-title">{g}</div>
-          {INDEX_CATALOG.filter((i) => i.group === g).map((i) => (
-            <Link key={i.slug} href={i.href} className={`nav-item${isActiveHref(i.href) ? ' active' : ''}`} onClick={() => setDrawer(false)}>
-              <span>{i.name}</span>
+          <button className="nav-group-title" onClick={() => toggleGroup(g)} aria-expanded={!closedGroups[g]}>
+            {closedGroups[g] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}<span>{g}</span>
+          </button>
+          {!closedGroups[g] && INDEX_CATALOG.filter((i) => i.group === g).map((i) => (
+            <Link key={i.slug} href={i.href} title={i.name} className={`nav-item${isActiveHref(i.href) ? ' active' : ''}`} onClick={() => setDrawer(false)}>
+              <span className="nav-short">{i.name.slice(0, 2)}</span>
+              <span className="nav-name">{i.name}</span>
               <span className="nav-kind">{i.kind}</span>
             </Link>
           ))}
         </div>
       ))}
       <div className="nav-group">
-        <div className="nav-group-title">工具</div>
-        <Link href="/compare" className={`nav-item${isActiveHref('/compare') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span>指數比較</span></Link>
-        <Link href="/constituent-search" className={`nav-item${isActiveHref('/constituent-search') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span>成分股查詢</span></Link>
+        <button className="nav-group-title" onClick={() => toggleGroup('工具')} aria-expanded={!closedGroups['工具']}>
+          {closedGroups['工具'] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}<span>工具</span>
+        </button>
+        {!closedGroups['工具'] && (<>
+        <Link href="/compare" className={`nav-item${isActiveHref('/compare') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">比較</span><span className="nav-name">指數比較</span></Link>
+        <Link href="/constituent-search" className={`nav-item${isActiveHref('/constituent-search') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">查詢</span><span className="nav-name">成分股查詢</span></Link>
+        </>)}
       </div>
       <div className="nav-group nav-group-last">
-        <Link href="/alphafalcon" className={`nav-item${isActiveHref('/alphafalcon') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span>飆股預測</span></Link>
-        <Link href="/system" className={`nav-item${isActiveHref('/system') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span>系統管理</span></Link>
+        <Link href="/alphafalcon" className={`nav-item${isActiveHref('/alphafalcon') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">飆股</span><span className="nav-name">飆股預測</span></Link>
+        <Link href="/system" className={`nav-item${isActiveHref('/system') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">系統</span><span className="nav-name">系統管理</span></Link>
       </div>
     </>
   );
@@ -116,6 +132,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
       <nav className="navbar">
         <div className="topbar">
           <button className="hamburger" aria-label="開啟選單" onClick={() => setDrawer(true)}><Menu size={22} /></button>
+          <button className="sidebar-toggle" aria-label={collapsed ? '展開側邊選單' : '收合側邊選單'} title={collapsed ? '展開選單' : '收合選單'} onClick={toggleCollapsed}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}</button>
           <div className="logo" onClick={() => router.push('/')} role="button" tabIndex={0}>
             <span style={{ color: 'var(--accent)', fontWeight: 800, fontSize: '1.25rem' }}>INNOVATION</span>
             <span style={{ fontWeight: 400, marginLeft: '4px' }}>TERMINAL</span>
@@ -166,7 +183,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
       </nav>
 
       {/* 桌面：左側 sidebar */}
-      <aside className="sidebar" aria-label="指數選單">{navList}</aside>
+      <aside className={`sidebar${collapsed ? ' collapsed' : ''}`} aria-label="指數選單">{navList}</aside>
 
       {/* 手機：抽屜 */}
       {drawer && (
