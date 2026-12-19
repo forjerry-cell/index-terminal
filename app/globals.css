@@ -263,3 +263,17 @@ html[data-input-mode="touch"] .theme-btn,html[data-input-mode="touch"] .nav-item
 .overview-stats{display:flex;gap:1.25rem;font-variant-numeric:tabular-nums;font-size:.9375rem;margin-top:.5rem}
 .overview-stats span{color:var(--text-muted);font-size:.8125rem;display:block}
 .up{color:#10b981}.down{color:#ef4444}
+
+/* ===== 2026-12-19 主被動標籤配色＋首頁系列分組（Chiang 回饋，老花友善） ===== */
+.nav-kind{font-size:.8125rem;font-weight:700;padding:2px 10px;line-height:1.5;border:none;letter-spacing:.05em}
+.kind-passive{background:#1d4ed8;color:#ffffff}
+.kind-active{background:#c2410c;color:#ffffff}
+.overview-group{margin-bottom:2.25rem}
+.overview-group-title{display:flex;align-items:center;gap:.625rem;font-size:1.25rem;margin:0 0 1rem}
+.group-dot{width:14px;height:14px;border-radius:50%;flex:none}
+.group-領航系列{--series-color:#0284c7}
+.group-高息系列{--series-color:#059669}
+.group-混合系列{--series-color:#7c3aed}
+.overview-group .group-dot{background:var(--series-color)}
+.overview-group .overview-card{border-left:5px solid var(--series-color)}
+.overview-card h3{font-size:1.0625rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { INDEX_CATALOG, IndexEntry } from '@/lib/index-catalog';
+import { INDEX_CATALOG, IndexEntry, NAV_GROUPS } from '@/lib/index-catalog';
 
 interface CardData {
   entry: IndexEntry;
@@ -59,33 +59,38 @@ export default function IndexOverview() {
     <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '5rem' }}>
       <h1>指數總覽</h1>
       <p style={{ marginBottom: '1.5rem' }}>10 條指數最新值（PR 口徑）、近一年報酬與最大回撤，點卡片進入指數頁。{loading ? '載入中…' : ''}</p>
-      <div className="overview-grid">
-        {cards.map(({ entry, latest, latestDate, ret1y, maxDD, spark, up }) => (
-          <Link key={entry.slug} href={entry.href} className="card overview-card">
-            <div className="overview-meta">
-              <h2>{entry.name}</h2>
-              <span className="nav-kind">{entry.kind}</span>
-            </div>
-            {latest === undefined ? (
-              <p style={{ marginTop: '.75rem' }}>{loading ? '載入中…' : '資料上架準備中'}</p>
-            ) : (
-              <>
-                <div className="overview-value">{latest.toLocaleString('zh-TW', { maximumFractionDigits: 2 })}</div>
-                <p style={{ fontSize: '.8125rem' }}>最新值 PR · {latestDate}</p>
-                {spark && (
-                  <svg viewBox="0 0 100 36" preserveAspectRatio="none" style={{ width: '100%', height: 44, marginTop: '.5rem' }} aria-hidden="true">
-                    <polyline points={spark} fill="none" stroke={up ? '#10b981' : '#ef4444'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-                  </svg>
-                )}
-                <div className="overview-stats">
-                  <div><span>近一年報酬</span><strong className={(ret1y ?? 0) >= 0 ? 'up' : 'down'}>{pct(ret1y)}</strong></div>
-                  <div><span>最大回撤</span><strong className="down">{pct(maxDD)}</strong></div>
+      {NAV_GROUPS.map((group) => (
+        <section key={group} className={`overview-group group-${group}`} aria-label={group}>
+          <h2 className="overview-group-title"><span className="group-dot" aria-hidden="true" />{group}</h2>
+          <div className="overview-grid">
+            {cards.filter((c) => c.entry.group === group).map(({ entry, latest, latestDate, ret1y, maxDD, spark, up }) => (
+              <Link key={entry.slug} href={entry.href} className="card overview-card">
+                <div className="overview-meta">
+                  <h3>{entry.name}</h3>
+                  <span className={`nav-kind ${entry.kind === '主動' ? 'kind-active' : 'kind-passive'}`}>{entry.kind}</span>
                 </div>
-              </>
-            )}
-          </Link>
-        ))}
-      </div>
+                {latest === undefined ? (
+                  <p style={{ marginTop: '.75rem' }}>{loading ? '載入中…' : '資料上架準備中'}</p>
+                ) : (
+                  <>
+                    <div className="overview-value">{latest.toLocaleString('zh-TW', { maximumFractionDigits: 2 })}</div>
+                    <p style={{ fontSize: '.8125rem' }}>最新值 PR · {latestDate}</p>
+                    {spark && (
+                      <svg viewBox="0 0 100 36" preserveAspectRatio="none" style={{ width: '100%', height: 44, marginTop: '.5rem' }} aria-hidden="true">
+                        <polyline points={spark} fill="none" stroke={up ? '#10b981' : '#ef4444'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                      </svg>
+                    )}
+                    <div className="overview-stats">
+                      <div><span>近一年報酬</span><strong className={(ret1y ?? 0) >= 0 ? 'up' : 'down'}>{pct(ret1y)}</strong></div>
+                      <div><span>最大回撤</span><strong className="down">{pct(maxDD)}</strong></div>
+                    </div>
+                  </>
+                )}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

@@ -63,7 +63,7 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
     <main>
       <Navbar />
       <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '3rem' }}>
-        <h2 style={{ marginBottom: '0.25rem' }}>{entry.name}</h2>
+        <h2 style={{ marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>{entry.name}<span className={`nav-kind ${entry.kind === '主動' ? 'kind-active' : 'kind-passive'}`}>{entry.kind}</span></h2>
         <p style={{ marginTop: 0 }}>{entry.desc}</p>
         <p style={{ fontSize: '0.875rem' }}>
           {hasData ? `資料區間 ${first.date} ～ ${latest.date} · 更新至 ${latest.date}` : '資料上架準備中'}

@@ -106,7 +106,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
             <Link key={i.slug} href={i.href} title={i.name} className={`nav-item${isActiveHref(i.href) ? ' active' : ''}`} onClick={() => setDrawer(false)}>
               <span className="nav-short">{i.name.slice(0, 2)}</span>
               <span className="nav-name">{i.name}</span>
-              <span className="nav-kind">{i.kind}</span>
+              <span className={`nav-kind ${i.kind === '主動' ? 'kind-active' : 'kind-passive'}`}>{i.kind}</span>
             </Link>
           ))}
         </div>
