@@ -146,9 +146,10 @@ export function runRotation(
   basis: Basis,
   params: RotationParams,
   taiex: { date: string; value: number }[] | null,
+  allowCrossType = false,
 ): RotationResult | { error: string } {
   if (candidates.length < 2 || candidates.length > 4) return { error: '候選指數須為 2–4 條' };
-  if (new Set(candidates.map((c) => c.type)).size > 1) return { error: '候選指數必須同類型' };
+  if (!allowCrossType && new Set(candidates.map((c) => c.type)).size > 1) return { error: '候選指數必須同類型' };
   for (const c of candidates) {
     const pts = basis === 'TR' ? c.tr : c.pr;
     if (!pts || pts.length < 200) return { error: `${c.name} 無 ${basis} 口徑資料或資料不足（至少約 200 個交易日）` };

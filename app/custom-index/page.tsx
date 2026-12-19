@@ -156,8 +156,8 @@ export default function CustomIndexPage() {
   const result = useMemo(() => {
     if (selectedCands.length < 2 || basisBlocked.length) return null;
     if (selectedCands.some((c) => c.source === 'site' && !c.pr.length)) return null; // 載入中
-    return runRotation(selectedCands, basis, params, taiex);
-  }, [selectedCands, basis, params, taiex, basisBlocked.length]);
+    return runRotation(selectedCands, basis, params, taiex, allowCrossType);
+  }, [selectedCands, basis, params, taiex, basisBlocked.length, allowCrossType]);
 
   const ok = result && !('error' in result) ? result : null;
   const errMsg = result && 'error' in result ? result.error : '';
