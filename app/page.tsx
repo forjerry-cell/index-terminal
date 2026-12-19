@@ -186,7 +186,7 @@ function DashboardContent() {
 
             <div className="card animate-fade" style={{ animationDelay: '0.1s' }}>
               <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontWeight: 600 }}>年化複合成長率 CAGR（{basisLabel}）</span>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#10b981', marginTop: '0.5rem' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: stats.cagr >= 0 ? 'var(--up)' : 'var(--down)', marginTop: '0.5rem' }}>
                 {(stats.cagr * 100).toFixed(2)}%
               </div>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
@@ -331,7 +331,7 @@ function DashboardContent() {
                   {stats.annualStats.map((yr: any) => (
                     <div key={yr.year} style={{ padding: '0.75rem', backgroundColor: 'var(--background)', borderRadius: '10px', border: '1px solid var(--panel-border)', textAlign: 'center' }}>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{yr.year}</div>
-                      <div style={{ fontWeight: 700, fontSize: '1rem', color: yr.return >= 0 ? (isNasdaq ? '#22d3ee' : '#818cf8') : 'var(--error)', marginTop: '4px' }}>
+                      <div style={{ fontWeight: 700, fontSize: '1rem', color: yr.return >= 0 ? 'var(--up)' : 'var(--down)', marginTop: '4px' }}>
                         {(yr.return * 100).toFixed(1)}%
                       </div>
                     </div>
@@ -445,8 +445,8 @@ function DashboardContent() {
                 </p>
                 <div style={{ display: 'flex', gap: '1rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
                   {[
-                    { label: '風控停損', value: '-15%', color: '#f43f5e' },
-                    { label: '目標報酬', value: '+50%', color: '#10b981' },
+                    { label: '風控停損', value: '-15%', color: '#34d399' },
+                    { label: '目標報酬', value: '+50%', color: '#f87171' },
                     { label: '預測窗口', value: '6 個月', color: '#a855f7' },
                     { label: '模型精度', value: 'AUC 0.78', color: '#00F2FE' }
                   ].map(item => (
@@ -478,8 +478,8 @@ function DashboardContent() {
         .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); }
         .grid-2 { display: grid; grid-template-columns: 2fr 1.2fr; }
         .tag { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-weight: 600; font-size: 0.8125rem; }
-        .tag.up { background: rgba(16, 185, 129, 0.2); color: var(--accent-secondary); }
-        .tag.down { background: rgba(239, 68, 68, 0.2); color: var(--error); }
+        .tag.up { background: rgba(248, 113, 113, 0.18); color: var(--up); }
+        .tag.down { background: rgba(52, 211, 153, 0.18); color: var(--down); }
         .table-container { margin-top: 1rem; }
         table { width: 100%; border-collapse: collapse; }
         th { text-align: left; padding: 0.75rem; font-size: 0.75rem; color: var(--text-muted); border-bottom: 1px solid var(--panel-border); }

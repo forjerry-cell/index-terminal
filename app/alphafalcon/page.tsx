@@ -449,13 +449,13 @@ function TrackingPanel({ marketType }: { marketType: 'TW' | 'US' }) {
                     <td><span className="stock-symbol-tag">{r.symbol}</span> {r.name}</td>
                     <td style={{ textAlign: 'center', fontWeight: 'bold', color: '#00F2FE' }}>{r.score}</td>
                     <td style={{ textAlign: 'right' }}>{r.entry_price}</td>
-                    <td style={{ textAlign: 'right', color: r.settled ? (Number(r.return_60d) >= 15 ? '#10b981' : '#ef4444') : '#9ca3af', fontWeight: 'bold' }}>
+                    <td style={{ textAlign: 'right', color: r.settled ? (Number(r.return_60d) >= 15 ? '#f87171' : '#34d399') : '#9ca3af', fontWeight: 'bold' }}>
                       {r.settled ? `${Number(r.return_60d) >= 0 ? '+' : ''}${Number(r.return_60d).toFixed(1)}%` : '結算中'}
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       {!r.settled ? '結算中' : (Number(r.return_60d) >= 15
                         ? <span className="success-tag">命中</span>
-                        : <span style={{ color: '#ef4444' }}>未命中</span>)}
+                        : <span style={{ color: '#34d399' }}>未命中</span>)}
                     </td>
                   </tr>
                 ))}
@@ -708,7 +708,7 @@ export default function AlphaFalconPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <TrendingUp size={14} color="var(--af-green)" />
             <span style={{ fontSize: '0.8125rem', color: '#9ca3af', fontFamily: 'var(--font-mono)' }}>目標利潤</span>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#10b981', fontFamily: 'var(--font-mono)' }}>+50%</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#f87171', fontFamily: 'var(--font-mono)' }}>+50%</span>
           </div>
           <div style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255,255,255,0.08)' }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1566,10 +1566,10 @@ export default function AlphaFalconPage() {
                         return (
                           <tr key={p.year}>
                             <td style={{ fontWeight: 600 }}>{p.year}</td>
-                            <td style={{ textAlign: 'right', color: alpha >= 0 ? '#10b981' : '#ef4444', fontWeight: 'bold' }}>
+                            <td style={{ textAlign: 'right', color: alpha >= 0 ? '#f87171' : '#34d399', fontWeight: 'bold' }}>
                               {alpha >= 0 ? '+' : ''}{alpha.toFixed(1)}%
                             </td>
-                            <td style={{ textAlign: 'right', color: bench >= 0 ? '#9ca3af' : '#ef4444' }}>
+                            <td style={{ textAlign: 'right', color: bench >= 0 ? '#9ca3af' : '#34d399' }}>
                               {bench >= 0 ? '+' : ''}{bench.toFixed(1)}%
                             </td>
                             <td style={{ textAlign: 'right', color: '#00F2FE', fontWeight: 600 }}>
@@ -1614,7 +1614,7 @@ export default function AlphaFalconPage() {
                           <td>{record.triggerType}</td>
                           <td style={{ textAlign: 'right' }}>{marketType === 'TW' ? 'NT$' : 'US$'} {record.entryPrice}</td>
                           <td style={{ textAlign: 'right' }}>{marketType === 'TW' ? 'NT$' : 'US$'} {record.peakPrice}</td>
-                          <td style={{ textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>+{record.gain}%</td>
+                          <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+{record.gain}%</td>
                           <td style={{ textAlign: 'center' }}><span className="success-tag">{record.status}</span></td>
                         </tr>
                       ))}
@@ -1642,7 +1642,7 @@ export default function AlphaFalconPage() {
                         <td>投信鎖碼 + 營收加速</td>
                         <td style={{ textAlign: 'right' }}>NT$ 112.5</td>
                         <td style={{ textAlign: 'right' }}>NT$ 214.0</td>
-                        <td style={{ textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>+90.2%</td>
+                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+90.2%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
@@ -1652,7 +1652,7 @@ export default function AlphaFalconPage() {
                         <td>VCP 圖表突破</td>
                         <td style={{ textAlign: 'right' }}>NT$ 188.0</td>
                         <td style={{ textAlign: 'right' }}>NT$ 382.5</td>
-                        <td style={{ textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>+103.4%</td>
+                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+103.4%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
@@ -1662,7 +1662,7 @@ export default function AlphaFalconPage() {
                         <td>CoWoS題材 + 投信鎖碼</td>
                         <td style={{ textAlign: 'right' }}>NT$ 164.0</td>
                         <td style={{ textAlign: 'right' }}>NT$ 342.0</td>
-                        <td style={{ textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>+108.5%</td>
+                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+108.5%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                     </tbody>
@@ -1689,7 +1689,7 @@ export default function AlphaFalconPage() {
                         <td>超級季報 + VCP突破</td>
                         <td style={{ textAlign: 'right' }}>US$ 305.0</td>
                         <td style={{ textAlign: 'right' }}>US$ 974.0</td>
-                        <td style={{ textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>+219.3%</td>
+                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+219.3%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
@@ -1699,7 +1699,7 @@ export default function AlphaFalconPage() {
                         <td>AIP爆發 + 機構加碼</td>
                         <td style={{ textAlign: 'right' }}>US$ 16.8</td>
                         <td style={{ textAlign: 'right' }}>US$ 45.0</td>
-                        <td style={{ textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>+167.8%</td>
+                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+167.8%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                       <tr>
@@ -1709,7 +1709,7 @@ export default function AlphaFalconPage() {
                         <td>液冷散熱 VCP 頸線突破</td>
                         <td style={{ textAlign: 'right' }}>US$ 265.0</td>
                         <td style={{ textAlign: 'right' }}>US$ 1229.0</td>
-                        <td style={{ textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>+363.7%</td>
+                        <td style={{ textAlign: 'right', color: '#f87171', fontWeight: 'bold' }}>+363.7%</td>
                         <td style={{ textAlign: 'center' }}><span className="success-tag">成功達標</span></td>
                       </tr>
                     </tbody>
@@ -2111,8 +2111,8 @@ export default function AlphaFalconPage() {
           font-weight: 700;
         }
 
-        .risk-card.target .risk-val { color: #10b981; }
-        .risk-card.stop .risk-val { color: #ef4444; }
+        .risk-card.target .risk-val { color: #f87171; }
+        .risk-card.stop .risk-val { color: #34d399; }
 
         /* Chart Legends */
         .chart-legend-dot {
@@ -2153,8 +2153,8 @@ export default function AlphaFalconPage() {
         }
 
         .stat-box .error-glow {
-          color: #ef4444;
-          text-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+          color: #34d399;
+          text-shadow: 0 0 15px rgba(52, 211, 153, 0.2);
         }
 
         .stat-box .badge {
@@ -2166,8 +2166,8 @@ export default function AlphaFalconPage() {
         }
 
         .stat-box .badge.up {
-          background: rgba(16, 185, 129, 0.15);
-          color: #10b981;
+          background: rgba(248, 113, 113, 0.15);
+          color: #f87171;
         }
 
         .stat-box .badge.down {

@@ -634,9 +634,9 @@ export default function SystemManagementPage() {
                               fontFamily: 'var(--font-mono)',
                               color:
                                 row.totalPosition > 0
-                                  ? 'var(--accent-secondary)'
+                                  ? 'var(--up)'
                                   : row.totalPosition < 0
-                                    ? 'var(--error)'
+                                    ? 'var(--down)'
                                     : 'var(--foreground)',
                             }}
                           >
@@ -698,7 +698,7 @@ export default function SystemManagementPage() {
                           style={{
                             padding: '12px',
                             fontWeight: 600,
-                            color: row.position > 0 ? 'var(--accent-secondary)' : row.position < 0 ? 'var(--error)' : 'var(--foreground)',
+                            color: row.position > 0 ? 'var(--up)' : row.position < 0 ? 'var(--down)' : 'var(--foreground)',
                           }}
                         >
                           {row.position}

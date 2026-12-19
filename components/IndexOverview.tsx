@@ -86,7 +86,7 @@ export default function IndexOverview() {
                     <p style={{ fontSize: '.8125rem' }}>最新值 PR · {latestDate}</p>
                     {spark && (
                       <svg viewBox="0 0 100 36" preserveAspectRatio="none" style={{ width: '100%', height: 44, marginTop: '.5rem' }} aria-hidden="true">
-                        <polyline points={spark} fill="none" stroke={up ? '#10b981' : '#ef4444'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                        <polyline points={spark} fill="none" stroke={up ? 'var(--up)' : 'var(--down)'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
                       </svg>
                     )}
                     <div className="overview-stats">
