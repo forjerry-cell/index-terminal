@@ -34,7 +34,7 @@ export async function GET() {
             .from('indices')
             .upsert({
                 id: 'taiwan_momentum_30',
-                name: '台股強勢動能指數',
+                name: '台灣強勢動能指數',
                 description: '每半年定期再平衡，以台灣高波動指數官方50檔成分股為母體，依126日動能取前30檔',
             }, { onConflict: 'id' });
 

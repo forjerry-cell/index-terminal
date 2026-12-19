@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   // 無須身份驗證：此 API 僅發送公開指數數據給已訂閱的會員
 
   try {
-    // 1. 抓取台股領航強勢指數與那指領航強勢指數數據
+    // 1. 抓取台灣領航強勢指數與那指領航強勢指數數據
     const { data: performance } = await supabase
       .from('index_performance')
       .select('*')
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
       weight: c.weight
     }));
 
-    // 2. 抓取台股強勢動能指數 (Top 30 精選動能) 最新數據
+    // 2. 抓取台灣強勢動能指數 (Top 30 精選動能) 最新數據
     let momentumItem: any = null;
     try {
       const jsonPath = path.join(process.cwd(), 'public', 'taiwan_momentum_30.json');
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
             weight: c.weight
           }));
           momentumItem = {
-            name: '台股強勢動能指數',
+            name: '台灣強勢動能指數',
             value: latestM.value,
             change_percent: latestM.change_percent,
             constituents: top5M
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
 
     if (twPerf) {
       allIndexReports.push({
-        name: '台股領航強勢指數',
+        name: '台灣領航強勢指數',
         value: twPerf.value,
         change_percent: twPerf.change_percent,
         constituents: twConstituents
@@ -154,7 +154,7 @@ export async function POST(req: Request) {
         </div>
         <div style="padding: 32px;">
           <p style="margin-top: 0;">親愛的 <strong>${name || '會員'}</strong>，</p>
-          <p style="color: #94a3b8; font-size: 0.875rem;">為您統整今日各大旗艦強勢指數表現、核心成分股權重，以及 AlphaFalcon 雙市場飆股 AI 預測結果。</p>
+          <p style="color: #94a3b8; font-size: 0.875rem;">為您統整今日各大旗艦強勢指數表現、核心成分股權重，以及 雙市場飆股預測結果。</p>
 
           <h2 style="color: #60a5fa; font-size: 1rem; border-bottom: 1px solid #1f2228; padding-bottom: 10px; margin-top: 24px;">📈 旗艦指數總覽與核心成分股 (Top 5)</h2>
           ${allIndexReports.map((idxItem: any) => `
@@ -177,7 +177,7 @@ export async function POST(req: Request) {
             </div>
           `).join('')}
 
-          <h2 style="color: #00F2FE; font-size: 1rem; border-bottom: 1px solid #1f2228; padding-bottom: 10px; margin-top: 32px;">🦅 AlphaFalcon AI 飆股雷達 (Top 3 預測)</h2>
+          <h2 style="color: #00F2FE; font-size: 1rem; border-bottom: 1px solid #1f2228; padding-bottom: 10px; margin-top: 32px;">🦅 飆股雷達 (Top 3 預測)</h2>
           
           <h3 style="color: #e2e8f0; font-size: 0.9rem; margin-top: 16px;">台股強勢主升段標的</h3>
           <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 16px;">

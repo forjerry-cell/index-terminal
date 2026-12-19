@@ -1,0 +1,149 @@
+'use client';
+
+// 新指數頁骨架（2026-12-19 改版）：統計卡、PR/TR 走勢圖、三顆下載按鈕、成分股明細。
+// 資料接 Supabase index_performance / index_constituents（index_id 見 lib/index-catalog）；
+// 資料未上架時顯示「資料上架準備中」，不顯示假數字。
+import { useState, useEffect, use } from 'react';
+import { supabasePublic as supabase } from '@/lib/supabase-public';
+import Navbar from '@/components/Navbar';
+import { INDEX_CATALOG } from '@/lib/index-catalog';
+import { downloadCsv } from '@/lib/download-csv';
+import { Download, Loader2 } from 'lucide-react';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from 'recharts';
+
+export default function IndexPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params);
+  const entry = INDEX_CATALOG.find((i) => i.slug === slug);
+  const [loading, setLoading] = useState(true);
+  const [perf, setPerf] = useState<any[]>([]);
+  const [consts, setConsts] = useState<any[]>([]);
+  const [history, setHistory] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!entry) { setLoading(false); return; }
+    (async () => {
+      const { data: p } = await supabase.from('index_performance').select('*')
+        .eq('index_id', entry.indexId).neq('date', '1900-01-01')
+        .order('date', { ascending: true }).limit(5000);
+      setPerf(p || []);
+      const { data: c } = await supabase.from('index_constituents').select('*')
+        .eq('index_id', entry.indexId).order('date', { ascending: false })
+        .order('weight', { ascending: false }).limit(20000);
+      const all = c || [];
+      setHistory(all);
+      if (all.length) {
+        const latest = all[0].date;
+        setConsts(all.filter((x: any) => x.date === latest));
+      }
+      setLoading(false);
+    })();
+  }, [entry]);
+
+  if (!entry) return (<main><Navbar /><div className="container" style={{ paddingTop: '2rem' }}><h2>找不到此指數</h2></div></main>);
+  if (loading) return <div className="auth-container"><Loader2 className="animate-spin" /></div>;
+
+  const hasData = perf.length > 0;
+  const latest = hasData ? perf[perf.length - 1] : null;
+  const first = hasData ? perf[0] : null;
+  const years = hasData ? perf.length / 252 : 0;
+  const cagr = hasData && first.value > 0 ? Math.pow(latest.value / first.value, 1 / years) - 1 : null;
+  let peak = -Infinity, mdd = 0;
+  perf.forEach((r) => { if (r.value > peak) peak = r.value; const dd = (peak - r.value) / peak; if (dd > mdd) mdd = dd; });
+  const cashWeight = Math.max(0, 100 - consts.reduce((a, c) => a + (Number(c.weight) || 0), 0));
+  const chartData = perf.map((r) => ({ date: r.date, PR: r.value, TR: r.value_tr ?? undefined }));
+
+  const stat = (label: string, val: string) => (
+    <div className="card" style={{ minWidth: 140, flex: '1 1 140px' }}>
+      <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{label}</div>
+      <div className="num" style={{ fontSize: '1.5rem', fontWeight: 700 }}>{val}</div>
+    </div>
+  );
+
+  return (
+    <main>
+      <Navbar />
+      <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '3rem' }}>
+        <h2 style={{ marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>{entry.name}<span className={`nav-kind ${entry.kind === '主動' ? 'kind-active' : 'kind-passive'}`}>{entry.kind}</span></h2>
+        <p style={{ marginTop: 0 }}>{entry.desc}</p>
+        <p style={{ fontSize: '0.875rem' }}>
+          {hasData ? `資料區間 ${first.date} ～ ${latest.date} · 更新至 ${latest.date}` : '資料上架準備中'}
+          {entry.hasTR ? ' · PR／TR 雙口徑' : ' · 維持原口徑'}
+        </p>
+
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', margin: '1rem 0' }}>
+          {stat('最新值 PR', hasData ? Number(latest.value).toFixed(2) : '—')}
+          {stat('年化報酬', cagr != null ? `${(cagr * 100).toFixed(2)}%` : '—')}
+          {stat('最大回撤', hasData ? `-${(mdd * 100).toFixed(2)}%` : '—')}
+          {stat('成分股檔數', consts.length ? String(consts.length) : '—')}
+        </div>
+
+        <section className="card" style={{ minHeight: 380 }}>
+          <h3>走勢圖{entry.hasTR ? '（PR／TR）' : ''}</h3>
+          {hasData ? (
+            <ResponsiveContainer width="100%" height={320}>
+              <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" tick={{ fontSize: 12 }} minTickGap={60} />
+                <YAxis tick={{ fontSize: 12 }} domain={['auto', 'auto']} />
+                <Tooltip />
+                <Legend />
+                <Line type="monotone" dataKey="PR" stroke="#3b82f6" dot={false} strokeWidth={2} />
+                {entry.hasTR && <Line type="monotone" dataKey="TR" stroke="#f2994a" dot={false} strokeWidth={2} />}
+              </LineChart>
+            </ResponsiveContainer>
+          ) : <p>資料上架準備中，上架後此處顯示 PR{entry.hasTR ? '／TR 雙口徑' : ''}走勢。</p>}
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+            <button className="btn btn-secondary" disabled={!hasData} style={{ color: 'var(--foreground)' }}
+              onClick={() => downloadCsv(perf, [
+                { key: 'date', header: '日期' }, { key: 'value', header: '指數值PR' },
+                { key: 'value_tr', header: '指數值TR' }, { key: 'change_percent', header: '日漲跌幅(%)' },
+              ], `${entry.indexId}_index.csv`)}>
+              <Download size={16} /> 下載指數值 CSV
+            </button>
+            <button className="btn btn-secondary" disabled={!consts.length} style={{ color: 'var(--foreground)' }}
+              onClick={() => downloadCsv(consts, [
+                { key: 'date', header: '日期' }, { key: 'symbol', header: '代號' },
+                { key: 'name', header: '名稱' }, { key: 'weight', header: '權重(%)' },
+              ], `${entry.indexId}_constituents.csv`)}>
+              <Download size={16} /> 下載成分股 CSV
+            </button>
+            <button className="btn btn-secondary" disabled={!history.length} style={{ color: 'var(--foreground)' }}
+              onClick={() => downloadCsv([...history].reverse(), [
+                { key: 'date', header: '日期' }, { key: 'symbol', header: '代號' },
+                { key: 'name', header: '名稱' }, { key: 'weight', header: '權重(%)' },
+              ], `${entry.indexId}_constituents_history.csv`)}>
+              <Download size={16} /> 下載歷次成分股 CSV
+            </button>
+          </div>
+        </section>
+
+        <section className="card" style={{ marginTop: '1rem' }}>
+          <h3 style={{ margin: 0 }}>成分股明細與權重</h3>
+          <p style={{ margin: '2px 0 1rem', fontSize: '0.875rem' }}>
+            依最新審核權重排序 · 滿倉 {(100 - cashWeight).toFixed(1)}%{cashWeight > 0.05 ? ` · 現金 ${cashWeight.toFixed(1)}%` : ''}
+          </p>
+          {consts.length ? (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '1rem' }}>
+                <thead><tr>
+                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>代號</th>
+                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>名稱</th>
+                  <th style={{ textAlign: 'right', padding: '0.5rem' }}>權重</th>
+                </tr></thead>
+                <tbody>
+                  {consts.map((c: any) => (
+                    <tr key={c.symbol} style={{ borderTop: '1px solid var(--panel-border)' }}>
+                      <td style={{ padding: '0.5rem' }}>{c.symbol}</td>
+                      <td style={{ padding: '0.5rem' }}>{c.name}</td>
+                      <td className="num" style={{ padding: '0.5rem', textAlign: 'right' }}>{Number(c.weight).toFixed(2)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p>資料上架準備中。</p>}
+        </section>
+      </div>
+    </main>
+  );
+}

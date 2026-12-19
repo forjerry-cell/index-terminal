@@ -72,7 +72,7 @@ button {
 
 /* Layout Utils */
 .container {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 0 2rem;
 }
@@ -178,4 +178,122 @@ button {
 
 .animate-fade {
   animation: fadeIn 0.4s ease-out forwards;
+}
+
+/* ===== 2026-12-19 改版：主題、導覽殼、響應式 ===== */
+:root{color-scheme:dark;--bg-surface:#111317;--border-color:#1f2228;--text-primary:#f9fafb;--text-secondary:#9ca3af}
+html[data-theme="light"]{color-scheme:light;--background:#f6f7f9;--foreground:#1a2233;--panel-bg:#ffffff;--panel-border:#e3e7ee;--text-muted:#5a6577;--glass:rgba(0,0,0,.03);--glass-border:rgba(0,0,0,.08);--bg-surface:#ffffff;--border-color:#e3e7ee;--text-primary:#1a2233;--text-secondary:#5a6577}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{font-size:16px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.navbar{position:sticky;top:0;z-index:100;background:var(--panel-bg);border-bottom:1px solid var(--panel-border)}
+.topbar{display:flex;align-items:center;gap:1rem;height:64px;padding:0 1rem}
+.logo{cursor:pointer;white-space:nowrap}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:.75rem}
+.hamburger{display:none;background:none;color:var(--foreground);min-width:44px;min-height:44px}
+.theme-btn{display:flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--glass-border);color:var(--foreground);border-radius:8px;padding:8px 10px;min-height:40px}
+html[data-input-mode="touch"] .theme-btn,html[data-input-mode="touch"] .nav-item,html[data-input-mode="touch"] .btn{min-height:44px}
+.avatar-btn{display:flex;align-items:center;gap:8px;background:var(--glass);padding:4px 10px 4px 4px;border-radius:30px;border:1px solid var(--glass-border);color:var(--foreground)}
+.avatar-placeholder{width:32px;height:32px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.avatar-img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.user-display-name{font-weight:600;font-size:.9375rem}
+.profile-dropdown{position:absolute;right:0;top:calc(100% + 12px);width:240px;background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;z-index:120}
+.dropdown-header{padding:1rem}.user-name{font-weight:600;margin:0;color:var(--foreground)}.user-email{font-size:.8125rem;color:var(--text-muted);margin:0}
+.dropdown-divider{height:1px;background:var(--panel-border)}
+.dropdown-item{display:flex;align-items:center;gap:12px;width:100%;padding:.75rem 1rem;background:none;color:var(--foreground);font-size:.9375rem;text-align:left;min-height:44px}
+@media (hover:hover){.dropdown-item:hover,.nav-item:hover{background:var(--glass)}}
+.btn-sm{padding:.5rem 1rem;font-size:.875rem;border-radius:8px;color:var(--foreground)}
+.sidebar{display:none}
+.tablet-nav{display:none}
+.bottom-nav{display:none}
+.nav-group{margin-bottom:1rem}
+.nav-group-title{font-size:.8125rem;color:var(--text-muted);padding:.25rem .75rem;font-weight:600}
+.nav-item{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.625rem .75rem;border-radius:8px;color:var(--foreground);font-size:1rem;transition:background .2s ease}
+.nav-item.active{background:rgba(59,130,246,.14);color:var(--accent);font-weight:700}
+.nav-kind{font-size:.75rem;color:var(--text-muted);border:1px solid var(--panel-border);border-radius:999px;padding:1px 8px}
+@media (min-width:1024px){
+  .sidebar{display:block;position:fixed;left:0;top:64px;bottom:0;width:248px;overflow-y:auto;padding:1rem .75rem;border-right:1px solid var(--panel-border);background:var(--panel-bg);z-index:90}
+  body{padding-left:248px}
+}
+@media (min-width:768px) and (max-width:1023px){
+  .tablet-nav{display:flex;gap:.5rem;overflow-x:auto;white-space:nowrap;padding:.5rem 1rem;border-top:1px solid var(--panel-border)}
+  .tablet-item{padding:.5rem .875rem;border-radius:999px;background:var(--glass);color:var(--foreground);font-size:.9375rem}
+  .tablet-item.active{background:var(--accent);color:#fff;font-weight:700}
+}
+@media (max-width:767px){
+  .hamburger{display:flex;align-items:center;justify-content:center}
+  .user-display-name,.theme-label,.admin-btn{display:none}
+  body{padding-bottom:64px}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:100;background:var(--panel-bg);border-top:1px solid var(--panel-border);justify-content:space-around;padding:.5rem 0 calc(.5rem + env(safe-area-inset-bottom))}
+  .bottom-nav a,.bottom-nav button{color:var(--foreground);font-size:.875rem;background:none;min-width:56px;min-height:44px;display:flex;align-items:center;justify-content:center}
+}
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:min(320px,86vw);background:var(--panel-bg);overflow-y:auto;padding:1rem}
+.drawer-close{background:none;color:var(--foreground);min-width:44px;min-height:44px;margin-left:auto;display:flex}
+.num{font-variant-numeric:tabular-nums}
+
+/* ===== 2026-12-19 sidebar 五項修正＋首頁總覽 ===== */
+.sidebar-toggle{display:none;background:none;color:var(--foreground);min-width:44px;min-height:44px;align-items:center;justify-content:center}
+.nav-group-title{display:flex;align-items:center;gap:4px;width:100%;background:none;text-align:left;min-height:36px;cursor:pointer}
+.nav-item{white-space:nowrap}
+.nav-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nav-kind{flex:none;font-size:.6875rem;padding:0 6px;line-height:1.6}
+.nav-short{display:none}
+@media (min-width:1024px){
+  .sidebar-toggle{display:flex}
+  .sidebar{width:272px;scrollbar-width:thin;scrollbar-color:transparent transparent;transition:width .2s ease}
+  .sidebar::-webkit-scrollbar{width:6px}
+  .sidebar::-webkit-scrollbar-thumb{background:transparent;border-radius:3px}
+  .sidebar:hover{scrollbar-color:var(--panel-border) transparent}
+  .sidebar:hover::-webkit-scrollbar-thumb{background:var(--panel-border)}
+  body{padding-left:272px;transition:padding-left .2s ease}
+  html[data-sidebar="collapsed"] body{padding-left:68px}
+  .sidebar.collapsed{width:68px;padding:1rem .5rem}
+  .sidebar.collapsed .nav-group-title span,.sidebar.collapsed .nav-name,.sidebar.collapsed .nav-kind{display:none}
+  .sidebar.collapsed .nav-group-title{justify-content:center}
+  .sidebar.collapsed .nav-item{justify-content:center;padding:.625rem .25rem}
+  .sidebar.collapsed .nav-short{display:block;font-size:.8125rem;font-weight:700}
+}
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:1rem}
+.overview-card{display:block;color:var(--foreground);min-width:0}
+.overview-card h2{font-size:1.0625rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.overview-meta{display:flex;justify-content:space-between;gap:.5rem;align-items:center}
+.overview-value{font-size:1.75rem;font-weight:800;font-variant-numeric:tabular-nums;margin:.5rem 0 .25rem}
+.overview-stats{display:flex;gap:1.25rem;font-variant-numeric:tabular-nums;font-size:.9375rem;margin-top:.5rem}
+.overview-stats span{color:var(--text-muted);font-size:.8125rem;display:block}
+.up{color:#10b981}.down{color:#ef4444}
+
+/* ===== 2026-12-19 主被動標籤配色＋首頁系列分組（Chiang 回饋，老花友善） ===== */
+.nav-kind{font-size:.8125rem;font-weight:700;padding:2px 10px;line-height:1.5;border:none;letter-spacing:.05em}
+.kind-passive{background:#1d4ed8;color:#ffffff}
+.kind-active{background:#c2410c;color:#ffffff}
+.overview-group{margin-bottom:2.25rem}
+.overview-group-title{display:flex;align-items:center;gap:.625rem;font-size:1.25rem;margin:0 0 1rem}
+.group-dot{width:14px;height:14px;border-radius:50%;flex:none}
+.group-領航系列{--series-color:#0284c7}
+.group-高息系列{--series-color:#059669}
+.group-混合系列{--series-color:#7c3aed}
+.overview-group .group-dot{background:var(--series-color)}
+.overview-group .overview-card{border-left:5px solid var(--series-color)}
+.overview-card h3{font-size:1.0625rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* sidebar 系列色點（與首頁同色，工具灰） */
+.nav-group-dot{width:10px;height:10px;background:var(--series-color,#9ca3af)}
+.nav-group-dot-tool{background:#9ca3af}
+
+/* ===== 2026-12-19 iPhone 實機修正：頂欄溢出、移除底部導覽 ===== */
+html,body{overflow-x:clip;max-width:100%}
+.topbar{box-sizing:border-box;width:100%}
+.logo{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.topbar-right{flex:none}
+.login-btn{white-space:nowrap}
+@media (max-width:767px){
+  .topbar{gap:.5rem;padding:0 .75rem}
+  .logo{font-size:.95rem}
+  .logo span:first-child{font-size:1rem!important}
+  .logo-terminal{display:none}
+  .theme-btn{padding:8px;min-width:44px;justify-content:center}
+  .login-btn{padding:.5rem .875rem;min-height:44px}
+  body{padding-bottom:0}
 }

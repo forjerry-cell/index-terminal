@@ -516,7 +516,8 @@ def run_all():
     print("=" * 60)
     print(f"Unified Daily Sync - {today_dt.strftime('%Y-%m-%d %H:%M')}")
     print("=" * 60)
-    update_taiwan_high_beta(today_dt)
+    # 2026-12-19 改版：台灣領航強勢改由 daily_update_new_indices.py 更新（重建PR/TR），停用此段避免雙寫
+    # update_taiwan_high_beta(today_dt)
     update_nasdaq_high_beta(today_dt)
     update_taiwan_momentum(today_dt)
     print("\n" + "=" * 60)
