@@ -8,5 +8,9 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 export const supabasePublic = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  global: { fetch: (url: any, opts: any = {}) => fetch(url, { ...opts, cache: 'no-store' }) },
+  global: { fetch: (url: any, opts: any = {}) => {
+    // iOS Safari 舊版對 fetch cache 選項支援不一，失敗時退回一般 fetch，避免整頁無資料
+    try { return fetch(url, { ...opts, cache: 'no-store' }); }
+    catch { const { cache, ...rest } = opts; return fetch(url, rest); }
+  } },
 });

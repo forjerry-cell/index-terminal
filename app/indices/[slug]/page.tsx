@@ -20,69 +20,87 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   const [consts, setConsts] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [quotes, setQuotes] = useState<Record<string, any>>({});
+  const [loadError, setLoadError] = useState(false);
   const market = entry?.slug === 'nasdaq-high-beta' ? 'US' : 'TW';
 
   useEffect(() => {
     if (!entry) { setLoading(false); return; }
+    let cancelled = false;
     (async () => {
-      // 分頁抓完整序列（PostgREST 單次上限 1000 列）
       const fetchAll = async (table: string, order: [string, boolean][]) => {
         const rows: any[] = [];
         for (let from = 0; ; from += 1000) {
           let q = supabase.from(table).select('*').eq('index_id', entry.indexId);
           if (table === 'index_performance') q = q.neq('date', '1900-01-01');
           order.forEach(([col, asc]) => { q = q.order(col, { ascending: asc }); });
-          const { data: page } = await q.range(from, from + 999);
+          const { data: page, error } = await q.range(from, from + 999);
+          if (error) throw error;
           if (!page || page.length === 0) break;
           rows.push(...page);
           if (page.length < 1000) break;
         }
         return rows;
       };
-      let p = await fetchAll('index_performance', [['date', true]]);
-      // 台灣強勢動能：多線圖需原版 FTHB／台灣50 序列，合併靜態 JSON（僅 PR）
-      if (entry.slug === 'taiwan-momentum') {
-        try {
-          const json = await (await fetch('/taiwan_momentum_30.json')).json();
-          const map: Record<string, any> = {};
-          (json?.performance || []).forEach((jp: any) => { map[jp.date] = jp; });
-          p = p.map((r: any) => ({ ...r, tw50_value: map[r.date]?.tw50_value ?? null, original_value: map[r.date]?.original_value ?? null, value_post: map[r.date]?.value_post ?? null }));
-        } catch (e) { console.error('momentum json load failed', e); }
-      }
-      setPerf(p);
-      const all = await fetchAll('index_constituents', [['date', false], ['weight', false]]);
-      setHistory(all);
-      let latestConsts: any[] = [];
-      if (all.length) {
-        const latest = all[0].date;
-        latestConsts = all.filter((x: any) => x.date === latest);
-        setConsts(latestConsts);
-      }
-      setLoading(false);
-      // 成分股報價：主來源每日排程寫入的 constituent_quotes（與指數日期一致）；
-      // 表未建/無資料時改走 /api/quotes 備援（Yahoo spark，CDN 快取 1 小時）。
-      if (latestConsts.length) {
-        const symbols = latestConsts.map((c: any) => String(c.symbol).trim());
-        try {
-          const { data, error } = await supabase.from('constituent_quotes')
-            .select('symbol,price,change_pct,ret20_pct,date')
-            .eq('market', market).in('symbol', symbols);
-          if (!error && data && data.length) {
+      try {
+        let p = await fetchAll('index_performance', [['date', true]]);
+        if (entry.slug === 'taiwan-momentum') {
+          try {
+            const json = await (await fetch('/taiwan_momentum_30.json')).json();
             const map: Record<string, any> = {};
-            data.forEach((q: any) => { map[q.symbol] = q; });
-            setQuotes(map);
-          } else {
-            const res = await fetch(`/api/quotes?market=${market}&symbols=${encodeURIComponent(symbols.join(','))}`);
-            const json = await res.json();
-            if (json?.quotes) setQuotes(json.quotes);
-          }
-        } catch (e) { console.error('quotes load failed', e); }
+            (json?.performance || []).forEach((jp: any) => { map[jp.date] = jp; });
+            p = p.map((r: any) => ({ ...r, tw50_value: map[r.date]?.tw50_value ?? null, original_value: map[r.date]?.original_value ?? null, value_post: map[r.date]?.value_post ?? null }));
+          } catch (e) { console.error('momentum json load failed', e); }
+        }
+        if (cancelled) return;
+        setPerf(p);
+        // 最新成份先抓（limit 200），不等歷次成份上萬列——手機先看到資料（2026-12-19 iPhone 修正）
+        const { data: latestRows, error: constErr } = await supabase.from('index_constituents')
+          .select('*').eq('index_id', entry.indexId)
+          .order('date', { ascending: false }).order('weight', { ascending: false }).limit(200);
+        if (constErr) throw constErr;
+        let latestConsts: any[] = [];
+        if (latestRows && latestRows.length) {
+          const latest = latestRows[0].date;
+          latestConsts = latestRows.filter((x: any) => x.date === latest);
+          if (!cancelled) setConsts(latestConsts);
+        }
+        if (!cancelled) setLoading(false);
+        // 歷次成份背景載入（下載用），不擋畫面
+        fetchAll('index_constituents', [['date', false], ['weight', false]])
+          .then((all) => { if (!cancelled) setHistory(all); })
+          .catch((e) => console.error('history load failed', e));
+        if (latestConsts.length) {
+          const symbols = latestConsts.map((c: any) => String(c.symbol).trim());
+          try {
+            const { data, error } = await supabase.from('constituent_quotes')
+              .select('symbol,price,change_pct,ret20_pct,date')
+              .eq('market', market).in('symbol', symbols);
+            if (!error && data && data.length) {
+              const map: Record<string, any> = {};
+              data.forEach((q: any) => { map[q.symbol] = q; });
+              if (!cancelled) setQuotes(map);
+            } else {
+              const res = await fetch(`/api/quotes?market=${market}&symbols=${encodeURIComponent(symbols.join(','))}`);
+              const json = await res.json();
+              if (!cancelled && json?.quotes) setQuotes(json.quotes);
+            }
+          } catch (e) { console.error('quotes load failed', e); }
+        }
+      } catch (e) {
+        console.error('index page load failed', e);
+        if (!cancelled) { setLoadError(true); setLoading(false); }
       }
     })();
-  }, [entry]);
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry?.slug]);
 
   if (!entry) return (<main><Navbar /><div className="container" style={{ paddingTop: '2rem' }}><h2>找不到此指數</h2></div></main>);
-  if (loading) return <div className="auth-container"><Loader2 className="animate-spin" /></div>;
+  if (loading) return <div className="auth-container"><Loader2 className="animate-spin" /><p>資料載入中…</p></div>;
+  if (loadError) return (<main><Navbar /><div className="container" style={{ paddingTop: '2rem' }}>
+    <h2>{entry.name}</h2><p>資料載入失敗（網路或伺服器問題），請重新整理或稍後再試。</p>
+    <button className="btn btn-secondary" style={{ color: 'var(--foreground)', minHeight: 44 }} onClick={() => window.location.reload()}>重新載入</button>
+  </div></main>);
 
   const hasData = perf.length > 0;
   const latest = hasData ? perf[perf.length - 1] : null;

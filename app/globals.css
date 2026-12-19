@@ -327,3 +327,17 @@ html[data-theme="light"]{--up:#c81e1e;--down:#067647}
   .const-name{max-width:5.25rem}
   .weight-bar{display:none}
 }
+
+/* ===== 2026-12-19 iPhone 修正：成份表 6 欄在 390px 全部看得到 ===== */
+@media (max-width:767px){
+  .const-table{table-layout:fixed;font-size:.8125rem}
+  .const-table th,.const-table td{padding:.4375rem .1875rem;overflow:hidden;text-overflow:ellipsis}
+  .const-table th:nth-child(1),.const-table td:nth-child(1){width:13%}
+  .const-table th:nth-child(2),.const-table td:nth-child(2){width:19%}
+  .const-table th:nth-child(3),.const-table td:nth-child(3){width:15%}
+  .const-table th:nth-child(4),.const-table td:nth-child(4){width:19%}
+  .const-table th:nth-child(5),.const-table td:nth-child(5){width:17%}
+  .const-table th:nth-child(6),.const-table td:nth-child(6){width:17%}
+  .const-name{max-width:none}
+  .bottom-nav{display:none!important}
+}
