@@ -118,6 +118,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
         {!closedGroups['工具'] && (<>
         <Link href="/compare" className={`nav-item${isActiveHref('/compare') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">比較</span><span className="nav-name">指數比較</span></Link>
         <Link href="/constituent-search" className={`nav-item${isActiveHref('/constituent-search') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">查詢</span><span className="nav-name">成分股查詢</span></Link>
+        <Link href="/custom-index" className={`nav-item${isActiveHref('/custom-index') ? ' active' : ''}`} onClick={() => setDrawer(false)}><span className="nav-short">客製</span><span className="nav-name">指數客製</span></Link>
         </>)}
       </div>
       <div className="nav-group nav-group-last">
@@ -177,6 +178,7 @@ function NavbarContent({ forceActive }: NavbarProps) {
           <Link key={i.slug} href={i.href} className={`tablet-item${isActiveHref(i.href) ? ' active' : ''}`}>{i.name.replace('指數', '')}</Link>
         ))}
           <Link href="/compare" className="tablet-item">指數比較</Link>
+          <Link href="/custom-index" className="tablet-item">指數客製</Link>
           <Link href="/alphafalcon" className="tablet-item">飆股預測</Link>
           <Link href="/system" className="tablet-item">系統管理</Link>
         </div>
