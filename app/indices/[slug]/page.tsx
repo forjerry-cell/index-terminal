@@ -6,6 +6,7 @@
 import { useState, useEffect, use } from 'react';
 import { supabasePublic as supabase } from '@/lib/supabase-public';
 import Navbar from '@/components/Navbar';
+import MomentumPerformanceChart from '@/components/MomentumPerformanceChart';
 import { INDEX_CATALOG } from '@/lib/index-catalog';
 import { downloadCsv } from '@/lib/download-csv';
 import { Download, Loader2 } from 'lucide-react';
@@ -22,14 +23,32 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
   useEffect(() => {
     if (!entry) { setLoading(false); return; }
     (async () => {
-      const { data: p } = await supabase.from('index_performance').select('*')
-        .eq('index_id', entry.indexId).neq('date', '1900-01-01')
-        .order('date', { ascending: true }).limit(5000);
-      setPerf(p || []);
-      const { data: c } = await supabase.from('index_constituents').select('*')
-        .eq('index_id', entry.indexId).order('date', { ascending: false })
-        .order('weight', { ascending: false }).limit(20000);
-      const all = c || [];
+      // 分頁抓完整序列（PostgREST 單次上限 1000 列）
+      const fetchAll = async (table: string, order: [string, boolean][]) => {
+        const rows: any[] = [];
+        for (let from = 0; ; from += 1000) {
+          let q = supabase.from(table).select('*').eq('index_id', entry.indexId);
+          if (table === 'index_performance') q = q.neq('date', '1900-01-01');
+          order.forEach(([col, asc]) => { q = q.order(col, { ascending: asc }); });
+          const { data: page } = await q.range(from, from + 999);
+          if (!page || page.length === 0) break;
+          rows.push(...page);
+          if (page.length < 1000) break;
+        }
+        return rows;
+      };
+      let p = await fetchAll('index_performance', [['date', true]]);
+      // 台灣強勢動能：多線圖需原版 FTHB／台灣50 序列，合併靜態 JSON（僅 PR）
+      if (entry.slug === 'taiwan-momentum') {
+        try {
+          const json = await (await fetch('/taiwan_momentum_30.json')).json();
+          const map: Record<string, any> = {};
+          (json?.performance || []).forEach((jp: any) => { map[jp.date] = jp; });
+          p = p.map((r: any) => ({ ...r, tw50_value: map[r.date]?.tw50_value ?? null, original_value: map[r.date]?.original_value ?? null, value_post: map[r.date]?.value_post ?? null }));
+        } catch (e) { console.error('momentum json load failed', e); }
+      }
+      setPerf(p);
+      const all = await fetchAll('index_constituents', [['date', false], ['weight', false]]);
       setHistory(all);
       if (all.length) {
         const latest = all[0].date;
@@ -67,19 +86,23 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
         <p style={{ marginTop: 0 }}>{entry.desc}</p>
         <p style={{ fontSize: '0.875rem' }}>
           {hasData ? `資料區間 ${first.date} ～ ${latest.date} · 更新至 ${latest.date}` : '資料上架準備中'}
-          {entry.hasTR ? ' · PR／TR 雙口徑' : ' · 維持原口徑'}
+          {entry.hasTR ? ' · PR／TR 雙口徑' : ' · 僅 PR 口徑'}
+          {entry.constituentNote ? ` · ${entry.constituentNote}` : ''}
         </p>
 
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', margin: '1rem 0' }}>
           {stat('最新值 PR', hasData ? Number(latest.value).toFixed(2) : '—')}
+          {entry.hasTR && stat('最新值 TR', hasData && latest.value_tr != null ? Number(latest.value_tr).toFixed(2) : '—')}
           {stat('年化報酬', cagr != null ? `${(cagr * 100).toFixed(2)}%` : '—')}
           {stat('最大回撤', hasData ? `-${(mdd * 100).toFixed(2)}%` : '—')}
           {stat('成分股檔數', consts.length ? String(consts.length) : '—')}
         </div>
 
         <section className="card" style={{ minHeight: 380 }}>
-          <h3>走勢圖{entry.hasTR ? '（PR／TR）' : ''}</h3>
-          {hasData ? (
+          <h3>走勢圖{entry.hasTR ? '（PR／TR 雙線）' : entry.slug === 'taiwan-momentum' ? '（多線對比，僅 PR）' : '（僅 PR）'}</h3>
+          {hasData && entry.slug === 'taiwan-momentum' ? (
+            <MomentumPerformanceChart data={perf} />
+          ) : hasData ? (
             <ResponsiveContainer width="100%" height={320}>
               <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -121,6 +144,8 @@ export default function IndexPage({ params }: { params: Promise<{ slug: string }
           <h3 style={{ margin: 0 }}>成分股明細與權重</h3>
           <p style={{ margin: '2px 0 1rem', fontSize: '0.875rem' }}>
             依最新審核權重排序 · 滿倉 {(100 - cashWeight).toFixed(1)}%{cashWeight > 0.05 ? ` · 現金 ${cashWeight.toFixed(1)}%` : ''}
+            {consts.length ? ` · 成分股日期 ${consts[0].date}` : ''}
+            {history.length ? ` · 歷次成分股 ${history[history.length - 1].date} ～ ${history[0].date}（共 ${history.length} 列）` : ''}
           </p>
           {consts.length ? (
             <div style={{ overflowX: 'auto' }}>

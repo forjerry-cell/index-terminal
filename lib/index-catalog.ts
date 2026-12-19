@@ -10,13 +10,14 @@ export interface IndexEntry {
   kind: '被動' | '主動';
   href: string;
   desc: string;
-  hasTR: boolean; // 是否提供 TR 口徑（台灣強勢動能維持原三線不加 TR；那指成份歷史不足，先維持原樣）
+  hasTR: boolean; // 是否提供 TR 口徑（台灣強勢動能多線圖不分 PR/TR；那指成份歷史不足，僅 PR）
+  constituentNote?: string; // 歷次成份股資料範圍註明（資料不全時）
 }
 
 export const INDEX_CATALOG: IndexEntry[] = [
-  { slug: 'taiwan-high-beta', indexId: 'taiwan_high_beta', name: '台灣領航強勢指數', group: '領航系列', kind: '被動', href: '/?index=taiwan', desc: 'High Beta 50 檔，Beta 加權。', hasTR: true },
-  { slug: 'taiwan-momentum', indexId: 'taiwan_momentum_30', name: '台灣強勢動能指數', group: '領航系列', kind: '被動', href: '/taiwan-momentum', desc: 'Top 30 精選／原版 FTHB 50 檔／台灣50加權三線對比，維持原狀。', hasTR: false },
-  { slug: 'nasdaq-high-beta', indexId: 'nasdaq_high_beta', name: '那指領航強勢指數', group: '領航系列', kind: '被動', href: '/?index=nasdaq', desc: '那斯達克 100 母體，Beta 精選 30 檔。成份歷史僅 2026-03-31 起，TR 待補。', hasTR: false },
+  { slug: 'taiwan-high-beta', indexId: 'taiwan_high_beta', name: '台灣領航強勢指數', group: '領航系列', kind: '被動', href: '/indices/taiwan-high-beta', desc: 'High Beta 50 檔，Beta 加權。PR／TR 雙口徑（2026-12-19 換重建序列）。', hasTR: true },
+  { slug: 'taiwan-momentum', indexId: 'taiwan_momentum_30', name: '台灣強勢動能指數', group: '領航系列', kind: '被動', href: '/indices/taiwan-momentum', desc: 'Top 30 精選／原版 FTHB 50 檔／台灣50／加權指數多線對比，僅 PR 口徑。', hasTR: false, constituentNote: '歷次成分股資料自 2026-10-10 起（此前僅有最新成分股，未建歷史）。' },
+  { slug: 'nasdaq-high-beta', indexId: 'nasdaq_high_beta', name: '那指領航強勢指數', group: '領航系列', kind: '被動', href: '/indices/nasdaq-high-beta', desc: '那斯達克 100 母體，Beta 精選 30 檔。僅 PR 口徑，TR 待補。', hasTR: false, constituentNote: '歷次成分股資料自 2026-03-31 起（此前未建歷史）。' },
   { slug: 'taiwan-high-beta-active', indexId: 'taiwan_high_beta_active', name: '台灣領航強勢主動指數', group: '領航系列', kind: '主動', href: '/indices/taiwan-high-beta-active', desc: '主動版：動量篩選、停損、遞補保底、每日上限修剪、現金殘差。', hasTR: true },
   { slug: 'taiwan-high-dividend', indexId: 'taiwan_high_dividend', name: '台灣高息指數', group: '高息系列', kind: '被動', href: '/indices/taiwan-high-dividend', desc: '殖利率排序 30 檔，ROE 成長傾斜加權。', hasTR: true },
   { slug: 'taiwan-high-dividend-active', indexId: 'taiwan_high_dividend_active', name: '台灣高息主動指數', group: '高息系列', kind: '主動', href: '/indices/taiwan-high-dividend-active', desc: '主動版：動量篩選、停損、遞補保底、每日上限修剪、現金殘差。', hasTR: true },
