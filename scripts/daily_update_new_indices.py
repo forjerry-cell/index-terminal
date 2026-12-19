@@ -133,7 +133,8 @@ def main():
             st["last_date"] = d
             perf_rows.append({"index_id": iid, "date": d, "value": round(st["value"], 4), "value_tr": round(st["value_tr"], 4)})
             for s, h in st["holdings"].items():
-                cons_rows.append({"index_id": iid, "symbol": s, "name": h["name"], "weight": round(h["weight"], 6), "date": d})
+                # weight 統一存 %（與動能/那指一致）；內部 state 仍為小數
+                cons_rows.append({"index_id": iid, "symbol": s, "name": h["name"], "weight": round(h["weight"] * 100, 4), "date": d})
     if missing: events.append(f"缺價格股票：{missing}")
     summary = [f"{NAMES[i]} {v['last_date']} PR={v['value']:.2f} TR={v['value_tr']:.2f} 成份{len(v['holdings'])}檔"
                for i, v in state.items()]

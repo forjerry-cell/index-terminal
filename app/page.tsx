@@ -5,14 +5,21 @@ import { supabasePublic as supabase } from '@/lib/supabase-public';
 import Navbar from '@/components/Navbar';
 import PerformanceChart from '@/components/PerformanceChart';
 import IndexOverview from '@/components/IndexOverview';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { TrendingUp, ArrowUpRight, ArrowDownRight, Loader2, ShieldCheck, Flame, Layers, Download } from 'lucide-react';
 import { downloadCsv } from '@/lib/download-csv';
 
 function DashboardContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const indexParam = searchParams.get('index');
-  
+
+  // 舊書籤轉址（2026-12-19）：/?index=taiwan|nasdaq 改至統一版型指數頁
+  useEffect(() => {
+    if (indexParam === 'taiwan') router.replace('/indices/taiwan-high-beta');
+    else if (indexParam === 'nasdaq') router.replace('/indices/nasdaq-high-beta');
+  }, [indexParam, router]);
+
   // 映射短網址參數到資料庫 ID
   const currentIndex = indexParam === 'taiwan' ? 'taiwan_high_beta' 
                      : indexParam === 'nasdaq' ? 'nasdaq_high_beta'

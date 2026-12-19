@@ -12,31 +12,42 @@ export async function POST(req: Request) {
 
   try {
     // 1. 抓取台灣領航強勢指數與那指領航強勢指數數據
-    const { data: performance } = await supabase
-      .from('index_performance')
-      .select('*')
-      .in('index_id', ['taiwan_high_beta', 'nasdaq_high_beta'])
-      .order('date', { ascending: false })
-      .limit(4);
+    // 兩指數各查一次，避免混抓 limit 被一邊擠掉（2026-12-19 稽核修正）
+    const perfOf = async (indexId: string) => {
+      const { data } = await supabase
+        .from('index_performance')
+        .select('*')
+        .eq('index_id', indexId)
+        .order('date', { ascending: false })
+        .limit(2);
+      return data || [];
+    };
+    const [twPerfRows, usPerfRows] = await Promise.all([
+      perfOf('taiwan_high_beta'),
+      perfOf('nasdaq_high_beta'),
+    ]);
+    const performance = [...twPerfRows, ...usPerfRows].sort((a, b) => b.date.localeCompare(a.date));
 
     const latestDate = performance?.[0]?.date || new Date().toISOString().split('T')[0];
 
-    const twPerf = performance?.find(p => p.index_id === 'taiwan_high_beta');
-    const usPerf = performance?.find(p => p.index_id === 'nasdaq_high_beta');
+    const twPerf = twPerfRows[0];
+    const usPerf = usPerfRows[0];
 
-    // 抓取成分股資訊 - 參考 app/page.tsx 做法，從 constituents 表本身取得最新日期，
-    // 避免與 index_performance 的日期不一致導致查不到資料
-    const { data: allConstituents } = await supabase
-      .from('index_constituents')
-      .select('*')
-      .in('index_id', ['taiwan_high_beta', 'nasdaq_high_beta'])
-      .order('date', { ascending: false })
-      .order('weight', { ascending: false })
-      .limit(200);
-
-    // 分別取得每個 index_id 的最新日期成分股
-    const twConstituentsRaw = (allConstituents?.filter(c => c.index_id === 'taiwan_high_beta') || []);
-    const usConstituentsRaw = (allConstituents?.filter(c => c.index_id === 'nasdaq_high_beta') || []);
+    // 抓取成分股資訊：兩指數各查一次（混抓 limit(200) 曾使那指成分股被擠出）
+    const consOf = async (indexId: string) => {
+      const { data } = await supabase
+        .from('index_constituents')
+        .select('*')
+        .eq('index_id', indexId)
+        .order('date', { ascending: false })
+        .order('weight', { ascending: false })
+        .limit(100);
+      return data || [];
+    };
+    const [twConstituentsRaw, usConstituentsRaw] = await Promise.all([
+      consOf('taiwan_high_beta'),
+      consOf('nasdaq_high_beta'),
+    ]);
 
     const twLatestDate = twConstituentsRaw.length > 0 ? twConstituentsRaw[0].date : null;
     const usLatestDate = usConstituentsRaw.length > 0 ? usConstituentsRaw[0].date : null;
